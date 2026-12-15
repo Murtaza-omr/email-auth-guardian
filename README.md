@@ -2,6 +2,8 @@
 
 **المبرمج مرتضى · Programmer Mortada**
 
+🔗 المعاينة الحية | Live preview: https://murtaza-omr.github.io/email-auth-guardian/ · المستودع | Repository: https://github.com/Murtaza-omr/email-auth-guardian
+
 أداة أمن سيبراني دفاعية ثنائية اللغة (عربي RTL / إنجليزي LTR) من نوع أدوات فحص مصادقة البريد الشائعة في أمريكا وأوروبا (مثل MxToolbox وdmarcian) والنادر توفرها بالعربية. كل شيء حقيقي: الفحص يستعلم فعلياً من DNS العام، والتحليلات تُحسب من بيانات يدخلها المستخدم — لا بيانات وهمية ولا نتائج مكتوبة سلفاً.
 
 A bilingual (Arabic RTL / English LTR) defensive cybersecurity tool in the style of US/European email-authentication checkers (MxToolbox, dmarcian), rarely available in Arabic. Everything is real: checks query public DNS live, and analyses are computed from data the user provides — no fake data, no canned results.
