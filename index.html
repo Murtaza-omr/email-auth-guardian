@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حارس مصادقة البريد الإلكتروني | Email Auth Guardian — المبرمج مرتضى</title>
+<meta name="description" content="فحص حي حقيقي لسجلات SPF وDKIM وDMARC عبر DNS، تحليل ترويسات الرسائل وكشف الانتحال، وتحليل تقارير DMARC. Live SPF/DKIM/DMARC checks, email header spoof analysis and DMARC report parsing. By Programmer Mortada.">
+<style>
+:root{
+  --bg:#070b16;--bg2:#0b1224;--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.09);
+  --border:rgba(255,255,255,.13);--text:#eef2ff;--muted:#9aa7c7;--accent:#38e1c6;--accent2:#6d8dff;
+  --red:#ff4d5e;--amber:#ffb020;--green:#2ee59d;--violet:#b388ff;--radius:20px;
+  --shadow:0 18px 50px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,"Noto Kufi Arabic",Tahoma,Arial,sans-serif;background:
+  radial-gradient(900px 500px at 85% -10%,rgba(56,225,198,.16),transparent 60%),
+  radial-gradient(800px 500px at 10% 0%,rgba(109,141,255,.18),transparent 60%),
+  radial-gradient(700px 600px at 50% 110%,rgba(179,136,255,.12),transparent 60%),var(--bg);
+  color:var(--text);min-height:100vh;overflow-x:hidden}
+a{color:var(--accent)}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 110px}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 4px 6px}
+.logo{width:58px;height:58px;flex:0 0 auto;filter:drop-shadow(0 8px 22px rgba(56,225,198,.35));animation:floaty 4s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
+h1{font-size:clamp(22px,4.5vw,34px);margin:0;line-height:1.25;background:linear-gradient(90deg,#fff,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin:4px 0 0;font-size:14px;max-width:720px;line-height:1.7}
+.spacer{flex:1}
+.btn{appearance:none;border:1px solid var(--border);background:var(--glass2);color:var(--text);padding:10px 16px;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;transition:transform .18s,background .18s,box-shadow .18s;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.14);box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04121a;border:none}
+.btn.danger{background:rgba(255,77,94,.15);border-color:rgba(255,77,94,.4)}
+.btn.small{padding:7px 12px;font-size:13px;border-radius:11px}
+.btn:disabled{opacity:.5;cursor:wait;transform:none}
+.credit{font-size:13px;color:var(--muted);border:1px solid var(--border);background:var(--glass);padding:8px 14px;border-radius:999px}
+.credit b{color:var(--accent)}
+.card{background:linear-gradient(160deg,var(--glass2),var(--glass));border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);backdrop-filter:blur(14px);animation:rise .55s cubic-bezier(.2,.9,.25,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+/* ===== Dashboard ===== */
+.dash{margin-top:14px;border-color:rgba(56,225,198,.35)}
+.dash-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.dash-head h2{margin:0;font-size:19px}
+.live-dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(46,229,157,.6);animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(46,229,157,0)}100%{box-shadow:0 0 0 0 rgba(46,229,157,0)}}
+.dash-grid{display:grid;grid-template-columns:190px 1fr;gap:18px;align-items:center}
+@media(max-width:720px){.dash-grid{grid-template-columns:1fr;justify-items:center}}
+.gauge-wrap{position:relative;width:180px;height:180px}
+.gauge-wrap svg{transform:rotate(-90deg)}
+.gauge-bg{fill:none;stroke:rgba(255,255,255,.09);stroke-width:14}
+.gauge-val{fill:none;stroke:url(#gaugeGrad);stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.2,.9,.25,1)}
+.gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.gauge-num{font-size:44px;font-weight:900;line-height:1}
+.gauge-lbl{color:var(--muted);font-size:12px;margin-top:4px;padding:0 18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px;width:100%}
+.kpi{background:rgba(0,0,0,.22);border:1px solid var(--border);border-radius:16px;padding:13px;transition:transform .2s,border-color .2s}
+.kpi:hover{transform:translateY(-3px);border-color:rgba(56,225,198,.45)}
+.kpi .ic{width:26px;height:26px;margin-bottom:6px}
+.kpi .v{font-size:26px;font-weight:900;line-height:1.1}
+.kpi .l{color:var(--muted);font-size:12px;margin-top:3px;line-height:1.5}
+.kpi.good .v{color:var(--green)}.kpi.warn .v{color:var(--amber)}.kpi.bad .v{color:var(--red)}.kpi.info .v{color:var(--accent)}
+.chart-box{margin-top:16px;background:rgba(0,0,0,.22);border:1px solid var(--border);border-radius:16px;padding:14px}
+.chart-box h3{margin:0 0 10px;font-size:14px;color:var(--muted);font-weight:700}
+.bars{display:flex;align-items:flex-end;gap:6px;height:110px;overflow-x:auto;padding-top:8px}
+.bar-col{flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.bar{width:100%;max-width:44px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--accent),var(--accent2));transition:height .8s cubic-bezier(.2,.9,.25,1);min-height:3px;position:relative}
+.bar.low{background:linear-gradient(180deg,var(--red),#ff8a5e)}
+.bar.mid{background:linear-gradient(180deg,var(--amber),#ff8a5e)}
+.bar-lbl{font-size:10px;color:var(--muted);text-align:center;word-break:break-all;line-height:1.3}
+.bar-val{font-size:11px;font-weight:800}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:18px 10px;line-height:1.8}
+.log{margin-top:14px;max-height:150px;overflow:auto;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:14px;padding:10px 14px;font-size:13px}
+.log div{padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.07);display:flex;gap:10px}
+.log div:last-child{border-bottom:none}
+.log time{color:var(--accent);font-variant-numeric:tabular-nums;flex:0 0 auto}
+/* ===== Tabs ===== */
+.tabs{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0 14px}
+.tab{appearance:none;border:1px solid var(--border);background:var(--glass);color:var(--muted);padding:11px 17px;border-radius:999px;font-size:14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:all .2s}
+.tab svg{width:19px;height:19px;transition:transform .3s}
+.tab:hover{color:var(--text);transform:translateY(-2px)}
+.tab:hover svg{transform:rotate(-10deg) scale(1.15)}
+.tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04121a;border-color:transparent;box-shadow:0 10px 28px rgba(56,225,198,.3)}
+.panel{display:none}
+.panel.active{display:block;animation:rise .45s cubic-bezier(.2,.9,.25,1) both}
+.panel h2{margin:0 0 6px;font-size:20px}
+.panel .desc{color:var(--muted);font-size:14px;line-height:1.8;margin:0 0 16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.field{flex:1;min-width:200px}
+label.fl{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:700}
+input[type=text],textarea,select{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:13px;color:var(--text);padding:12px 14px;font-size:15px;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,225,198,.18)}
+textarea{min-height:150px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.6;direction:ltr;text-align:left}
+select option{background:#101830}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:8px}
+.err{background:rgba(255,77,94,.13);border:1px solid rgba(255,77,94,.45);color:#ffd7db;border-radius:14px;padding:12px 15px;font-size:14px;line-height:1.7;margin-top:14px;display:none}
+.spinner{width:17px;height:17px;border:2.5px solid rgba(4,18,26,.3);border-top-color:#04121a;border-radius:50%;animation:spin .7s linear infinite;display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* findings */
+.findings{margin-top:16px;display:grid;gap:10px}
+.finding{display:flex;gap:12px;align-items:flex-start;background:rgba(0,0,0,.22);border:1px solid var(--border);border-radius:15px;padding:13px 15px;animation:rise .4s both}
+.finding .badge{flex:0 0 auto;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:15px}
+.finding.pass .badge{background:rgba(46,229,157,.16);color:var(--green)}
+.finding.warn .badge{background:rgba(255,176,32,.16);color:var(--amber)}
+.finding.fail .badge{background:rgba(255,77,94,.16);color:var(--red)}
+.finding.info .badge{background:rgba(56,225,198,.14);color:var(--accent)}
+.finding b{font-size:14.5px}
+.finding p{margin:3px 0 0;color:var(--muted);font-size:13.5px;line-height:1.75}
+.finding code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;unicode-bidi:embed;background:rgba(255,255,255,.07);padding:1px 7px;border-radius:7px;font-size:12.5px;word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:12px}
+th,td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.08);text-align:start;vertical-align:top;line-height:1.6}
+th{color:var(--muted);font-size:12.5px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.pill.pass{background:rgba(46,229,157,.16);color:var(--green)}
+.pill.warn{background:rgba(255,176,32,.16);color:var(--amber)}
+.pill.fail{background:rgba(255,77,94,.16);color:var(--red)}
+.pill.info{background:rgba(56,225,198,.14);color:var(--accent)}
+.hops{margin-top:14px;display:grid;gap:0}
+.hop{display:flex;gap:13px;position:relative;padding:0 0 18px}
+.hop::before{content:"";position:absolute;inset-inline-start:14px;top:32px;bottom:0;width:2px;background:linear-gradient(var(--accent),transparent)}
+.hop:last-child::before{display:none}
+.hop .dot{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04121a;font-weight:900;display:grid;place-items:center;font-size:13px;z-index:1;animation:floaty 3.5s ease-in-out infinite}
+.hop .hb{background:rgba(0,0,0,.22);border:1px solid var(--border);border-radius:14px;padding:11px 14px;flex:1;font-size:13.5px;line-height:1.75}
+.hop .hb .muted{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.out-record{background:rgba(0,0,0,.35);border:1px dashed rgba(56,225,198,.5);border-radius:14px;padding:14px;font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left;font-size:13.5px;line-height:1.7;word-break:break-all;margin-top:12px}
+.checks{display:grid;gap:9px;margin-top:6px}
+.checks label{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:12px;padding:10px 13px;font-size:14px;cursor:pointer;transition:border-color .2s}
+.checks label:hover{border-color:rgba(56,225,198,.45)}
+.checks input{width:18px;height:18px;accent-color:var(--accent)}
+.hist-item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:rgba(0,0,0,.22);border:1px solid var(--border);border-radius:14px;padding:11px 14px;margin-top:9px;font-size:14px}
+.hist-score{font-size:20px;font-weight:900;min-width:52px;text-align:center}
+footer{margin-top:34px;text-align:center;color:var(--muted);font-size:13.5px;line-height:2}
+footer b{color:var(--accent)}
+/* ===== Sabouna assistant ===== */
+#sabounaBall{position:fixed;bottom:22px;inset-inline-end:22px;width:66px;height:66px;border-radius:50%;border:none;cursor:pointer;z-index:60;
+  background:radial-gradient(circle at 32% 28%,#ff8a94,#e8112d 55%,#a3001b);box-shadow:0 14px 36px rgba(232,17,45,.45),inset 0 -8px 18px rgba(0,0,0,.35);
+  display:grid;place-items:center;transition:transform .2s;animation:bob 3.2s ease-in-out infinite}
+#sabounaBall:hover{transform:scale(1.08)}
+#sabounaBall:active{transform:scale(.94)}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -6px}}
+.eyes{display:flex;gap:11px}
+.eye{width:15px;height:19px;background:#fff;border-radius:50%;position:relative;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}
+.pupil{position:absolute;width:8px;height:8px;border-radius:50%;background:#141414;left:3.5px;top:5.5px;transition:transform .08s linear}
+#sabounaPanel{position:fixed;bottom:100px;inset-inline-end:20px;width:min(390px,calc(100vw - 32px));max-height:min(620px,calc(100vh - 130px));z-index:61;
+  background:linear-gradient(165deg,rgba(24,32,58,.97),rgba(12,17,34,.97));border:1px solid rgba(255,77,94,.4);border-radius:22px;box-shadow:0 26px 70px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;overflow:hidden;opacity:0;pointer-events:none;transform:translateY(18px) scale(.96);transform-origin:bottom right;transition:all .32s cubic-bezier(.2,.9,.25,1)}
+[dir=ltr] #sabounaPanel{transform-origin:bottom left}
+#sabounaPanel.open{opacity:1;pointer-events:auto;transform:none}
+.sab-head{display:flex;align-items:center;gap:11px;padding:14px 16px;background:rgba(232,17,45,.13);border-bottom:1px solid var(--border)}
+.sab-mini{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#ff8a94,#e8112d 55%,#a3001b);display:grid;place-items:center;flex:0 0 auto}
+.sab-mini .eyes{gap:6px}.sab-mini .eye{width:9px;height:12px}.sab-mini .pupil{width:5px;height:5px;left:2px;top:3.5px}
+.sab-head b{font-size:16px}.sab-head small{display:block;color:var(--muted);font-size:12px}
+.sab-close{margin-inline-start:auto;background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px 8px}
+#sabMsgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:190px}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.8;animation:rise .3s both;white-space:pre-wrap;word-break:break-word}
+.msg.bot{background:rgba(255,255,255,.08);border:1px solid var(--border);align-self:flex-start;border-start-start-radius:5px}
+.msg.me{background:linear-gradient(135deg,#e8112d,#ff4d5e);color:#fff;align-self:flex-end;border-end-end-radius:5px}
+.msg.thinking{color:var(--muted)}
+.msg.thinking i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin:0 2px;animation:blink 1s infinite}
+.msg.thinking i:nth-child(2){animation-delay:.18s}.msg.thinking i:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+.sab-chips{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 10px}
+.chip{border:1px solid rgba(255,77,94,.45);background:rgba(232,17,45,.1);color:#ffb3ba;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .18s}
+.chip:hover{background:rgba(232,17,45,.28);transform:translateY(-1px)}
+.sab-input{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border)}
+.sab-input input{flex:1;background:rgba(0,0,0,.35);border:1px solid var(--border);border-radius:13px;color:var(--text);padding:11px 13px;font-size:14px;font-family:inherit;outline:none}
+.sab-input input:focus{border-color:var(--red)}
+.sab-send{background:linear-gradient(135deg,#e8112d,#ff4d5e);color:#fff;border:none;border-radius:13px;padding:0 18px;font-weight:900;cursor:pointer;font-size:15px;transition:transform .15s}
+.sab-send:hover{transform:translateY(-1px)}.sab-send:active{transform:scale(.95)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table-wrap table{min-width:560px}
+.hop .hb{min-width:0;word-break:break-word}
+#sabounaPanel{visibility:hidden;transition:opacity .32s,transform .32s,visibility .32s;transform-origin:bottom left}
+[dir=ltr] #sabounaPanel{transform-origin:bottom right}
+#sabounaPanel.open{visibility:visible}
+.kpi:hover .ic{animation:floaty 1.2s ease-in-out infinite}
+button:focus-visible,.tab:focus-visible,.chip:focus-visible,label.btn:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+@media(max-width:760px){input[type=text],textarea,select,.sab-input input{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38e1c6"/><stop offset="1" stop-color="#6d8dff"/></linearGradient></defs>
+    <rect x="4" y="14" width="56" height="38" rx="9" fill="none" stroke="url(#lg)" stroke-width="4"/>
+    <path d="M7 19 L32 37 L57 19" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M32 40 l7 3 v6 c0 5-3 8-7 10 c-4-2-7-5-7-10 v-6 z" fill="#ff4d5e"/>
+    <path d="M28.5 49 l2.6 2.6 L36 46.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+  <div>
+    <h1 data-i18n="title">حارس مصادقة البريد الإلكتروني</h1>
+    <p class="sub" data-i18n="subtitle">فحص حي حقيقي لسجلات SPF وDKIM وDMARC من DNS مباشرة، تحليل ترويسات الرسائل لكشف الانتحال، وتحليل تقارير DMARC — كل الحسابات تتم فعلياً على بيانات حقيقية داخل متصفحك.</p>
+  </div>
+  <div class="spacer"></div>
+  <span class="credit"><span data-i18n="by">بقلم</span> <b data-i18n="author">المبرمج مرتضى</b></span>
+  <button class="btn" id="langBtn" type="button">English</button>
+</header>
+
+<!-- ===== DASHBOARD ===== -->
+<section class="card dash" aria-label="dashboard">
+  <div class="dash-head"><span class="live-dot"></span><h2 data-i18n="dashTitle">لوحة التحكم — مؤشرات حقيقية</h2>
+    <div class="spacer"></div>
+    <button class="btn small" id="exportBtn" type="button" data-i18n="export">تصدير التقرير JSON</button>
+    <button class="btn small danger" id="clearBtn" type="button" data-i18n="clear">مسح السجل</button>
+  </div>
+  <div class="dash-grid">
+    <div class="gauge-wrap">
+      <svg width="180" height="180" viewBox="0 0 180 180"><defs><linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38e1c6"/><stop offset="1" stop-color="#6d8dff"/></linearGradient></defs>
+      <circle class="gauge-bg" cx="90" cy="90" r="76"/><circle class="gauge-val" id="gaugeVal" cx="90" cy="90" r="76" stroke-dasharray="477.5" stroke-dashoffset="477.5"/></svg>
+      <div class="gauge-center"><div class="gauge-num" id="gaugeNum">—</div><div class="gauge-lbl" id="gaugeLbl" data-i18n="gaugeLbl">نتيجة آخر فحص نطاق /100</div></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <div class="chart-box"><h3 data-i18n="chartTitle">نتائج فحوصات النطاقات المحفوظة (من بياناتك الفعلية)</h3><div class="bars" id="bars"></div></div>
+  <div class="log" id="eventLog" aria-live="polite"></div>
+</section>
+
+<nav class="tabs" id="tabs" role="tablist">
+  <button class="tab active" role="tab" aria-selected="true" data-tab="domain" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/></svg><span data-i18n="tabDomain">فحص نطاق حي (DNS)</span></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="headers" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/></svg><span data-i18n="tabHeaders">تحليل ترويسات رسالة</span></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="report" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span data-i18n="tabReport">تقرير DMARC XML</span></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="builder" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 6.5a4 4 0 0 0-5.6 5L3 17.4V21h3.6l5.9-5.9a4 4 0 0 0 5-5.6l-2.8 2.8-2.4-.6-.6-2.4z"/></svg><span data-i18n="tabBuilder">منشئ السجلات</span></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="history" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2"/></svg><span data-i18n="tabHistory">السجل</span></button>
+</nav>
+
+<!-- ===== DOMAIN ===== -->
+<section class="card panel active" id="panel-domain">
+  <h2 data-i18n="domTitle">فحص مصادقة نطاق — مباشرة من DNS الحقيقي</h2>
+  <p class="desc" data-i18n="domDesc">أدخل أي نطاق وسيستعلم المتصفح فعلياً عن سجلاته العامة عبر DNS-over-HTTPS (Cloudflare): SPF وDMARC وDKIM (بالمحدّد الذي تدخله) وMX وMTA-STS وBIMI وCAA، ثم يحسب نتيجة حقيقية ويفسّر كل ملاحظة. لا تُرسل بياناتك لأي خادم آخر.</p>
+  <div class="row">
+    <div class="field"><label class="fl" for="domainInput" data-i18n="domLbl">النطاق</label>
+      <input type="text" id="domainInput" placeholder="example.com" dir="ltr" autocomplete="off" spellcheck="false"></div>
+    <div class="field" style="max-width:230px"><label class="fl" for="selectorInput" data-i18n="selLbl">محدّد DKIM (اختياري)</label>
+      <input type="text" id="selectorInput" placeholder="google / selector1 / default" dir="ltr" autocomplete="off" spellcheck="false"></div>
+    <button class="btn primary" id="scanBtn" type="button"><span class="spinner" id="scanSpin"></span><span data-i18n="scan">افحص الآن</span></button>
+  </div>
+  <p class="hint" data-i18n="domHint">جرّب نطاقك أو أي نطاق عام. محدّد DKIM الشائع: google لـ Google Workspace، وselector1 لـ Microsoft 365. بدون محدّد لن يُفحص DKIM (لا يمكن تخمينه بصدق).</p>
+  <div class="err" id="domainErr" role="alert"></div>
+  <div id="domainResults" aria-live="polite"></div>
+</section>
+
+<!-- ===== HEADERS ===== -->
+<section class="card panel" id="panel-headers">
+  <h2 data-i18n="hdrTitle">تحليل ترويسات رسالة وكشف مؤشرات الانتحال</h2>
+  <p class="desc" data-i18n="hdrDesc">الصق الترويسات الخام لأي رسالة وصلتك (في Gmail: ⋮ ← إظهار الأصل؛ في Outlook: خصائص الرسالة ← ترويسات الإنترنت). يحلّلها المتصفح محلياً: نتائج SPF/DKIM/DMARC، سلسلة الخوادم وأزمنة التأخير، وتطابق From وReply-To وReturn-Path. لا تغادر الترويسات جهازك أبداً.</p>
+  <textarea id="headerInput" aria-label="Email headers" spellcheck="false" placeholder="Received: from ...&#10;Authentication-Results: ...&#10;From: ..."></textarea>
+  <div class="row" style="margin-top:12px">
+    <button class="btn primary" id="analyzeHdrBtn" type="button" data-i18n="analyze">حلّل الترويسات</button>
+    <button class="btn" id="sampleHdrBtn" type="button" data-i18n="sampleHdr">تحميل مثال تدريبي</button>
+  </div>
+  <div class="err" id="headerErr" role="alert"></div>
+  <div id="headerResults" aria-live="polite"></div>
+</section>
+
+<!-- ===== DMARC REPORT ===== -->
+<section class="card panel" id="panel-report">
+  <h2 data-i18n="repTitle">تحليل تقرير DMARC التجميعي (XML)</h2>
+  <p class="desc" data-i18n="repDesc">الصق محتوى ملف تقرير DMARC الذي يصلك على عنوان rua، أو ارفع الملف. سيحسب فعلياً: إجمالي الرسائل، نسب نجاح SPF وDKIM والمحاذاة، الإجراءات المتخذة، وأهم عناوين IP المرسلة.</p>
+  <textarea id="xmlInput" aria-label="DMARC XML report" spellcheck="false" placeholder="&lt;feedback&gt; ... &lt;/feedback&gt;"></textarea>
+  <div class="row" style="margin-top:12px">
+    <button class="btn primary" id="analyzeXmlBtn" type="button" data-i18n="analyzeXml">حلّل التقرير</button>
+    <label class="btn" for="xmlFile" id="xmlFileLbl" tabindex="0" role="button" data-i18n="uploadXml">رفع ملف XML</label>
+    <input type="file" id="xmlFile" accept=".xml,.gz,text/xml,application/gzip" hidden>
+    <button class="btn" id="sampleXmlBtn" type="button" data-i18n="sampleXml">تحميل مثال تدريبي</button>
+  </div>
+  <div class="err" id="xmlErr" role="alert"></div>
+  <div id="xmlResults" aria-live="polite"></div>
+</section>
+
+<!-- ===== BUILDER ===== -->
+<section class="card panel" id="panel-builder">
+  <h2 data-i18n="bldTitle">منشئ سجلات DMARC وSPF</h2>
+  <p class="desc" data-i18n="bldDesc">اختر الإعدادات وسيُولَّد السجل الصحيح جاهزاً للنسخ إلى إعدادات DNS نطاقك. جرّب بعدها فحصه في تبويب «فحص نطاق حي».</p>
+  <div class="grid2">
+    <div>
+      <h3 style="margin:4px 0 12px">DMARC</h3>
+      <label class="fl" for="bDomain" data-i18n="bDomain">نطاقك</label>
+      <input type="text" id="bDomain" placeholder="example.com" dir="ltr" autocomplete="off">
+      <div style="height:10px"></div>
+      <label class="fl" for="bPolicy" data-i18n="bPolicy">السياسة (p)</label>
+      <select id="bPolicy"><option value="none" data-i18n="optNone">none — مراقبة فقط</option><option value="quarantine" data-i18n="optQuar">quarantine — عزل (سبام)</option><option value="reject" selected data-i18n="optReject">reject — رفض (الأقوى)</option></select>
+      <div style="height:10px"></div>
+      <label class="fl" for="bRua" data-i18n="bRua">بريد التقارير (rua) — اختياري</label>
+      <input type="text" id="bRua" placeholder="dmarc@example.com" dir="ltr" autocomplete="off">
+      <div style="height:10px"></div>
+      <label class="fl" for="bPct"><span data-i18n="bPct">نسبة التطبيق pct:</span> <span id="bPctVal">100</span>%</label>
+      <input type="range" id="bPct" min="1" max="100" value="100" style="width:100%;accent-color:var(--accent)">
+      <div class="out-record" id="dmarcOut"></div>
+      <p class="hint" id="dmarcHost"></p>
+      <button class="btn small" id="copyDmarc" type="button" data-i18n="copy">نسخ السجل</button>
+    </div>
+    <div>
+      <h3 style="margin:4px 0 12px">SPF</h3>
+      <div class="checks" id="spfChecks">
+        <label><input type="checkbox" value="include:_spf.google.com"> Google Workspace</label>
+        <label><input type="checkbox" value="include:spf.protection.outlook.com"> Microsoft 365</label>
+        <label><input type="checkbox" value="include:sendgrid.net"> SendGrid</label>
+        <label><input type="checkbox" value="include:mailgun.org"> Mailgun</label>
+        <label><input type="checkbox" value="include:amazonses.com"> Amazon SES</label>
+        <label><input type="checkbox" value="mx"> <span data-i18n="spfMx">خوادم MX الخاصة بالنطاق</span></label>
+      </div>
+      <div style="height:10px"></div>
+      <label class="fl" for="spfExtra" data-i18n="spfExtra">عناوين IP إضافية (مفصولة بمسافة)</label>
+      <input type="text" id="spfExtra" placeholder="203.0.113.10 198.51.100.0/24" dir="ltr" autocomplete="off">
+      <div style="height:10px"></div>
+      <label class="fl" for="spfAll" data-i18n="spfAll">الإجراء الافتراضي</label>
+      <select id="spfAll"><option value="-all" selected data-i18n="optHard">-all — رفض صارم (موصى به)</option><option value="~all" data-i18n="optSoft">~all — رفض ناعم</option><option value="?all" data-i18n="optNeutral">?all — محايد (ضعيف)</option></select>
+      <div class="out-record" id="spfOut"></div><p class="hint" id="builderWarn" style="color:var(--amber)"></p>
+      <p class="hint" id="spfHost"></p>
+      <button class="btn small" id="copySpf" type="button" data-i18n="copy">نسخ السجل</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== HISTORY ===== -->
+<section class="card panel" id="panel-history">
+  <h2 data-i18n="histTitle">سجل فحوصاتك المحفوظة</h2>
+  <p class="desc" data-i18n="histDesc">تُحفظ نتائج فحص النطاقات وتحليلات الترويسات والتقارير في متصفحك فقط (localStorage) وتغذّي لوحة التحكم أعلاه.</p>
+  <div id="historyList"></div>
+</section>
+
+<footer>
+  <div><b>المبرمج مرتضى</b> · Programmer Mortada</div>
+  <div data-i18n="footNote">أداة دفاعية: تفحص السجلات العامة فقط ولا تطلب كلمات مرور ولا ترسل بريداً. الفحص الحي يعتمد على DNS-over-HTTPS من Cloudflare.</div>
+</footer>
+</div>
+
+<!-- ===== Sabouna AI ===== -->
+<button id="sabounaBall" type="button" aria-label="Sabouna AI" aria-expanded="false">
+  <span class="eyes"><span class="eye"><span class="pupil"></span></span><span class="eye"><span class="pupil"></span></span></span>
+</button>
+<div id="sabounaPanel" role="dialog" aria-label="Sabouna AI" aria-hidden="true">
+  <div class="sab-head">
+    <span class="sab-mini"><span class="eyes"><span class="eye"><span class="pupil"></span></span><span class="eye"><span class="pupil"></span></span></span></span>
+    <div><b data-i18n="sabName">صابونة AI</b><small data-i18n="sabSub">مساعدك داخل المشروع</small></div>
+    <button class="sab-close" id="sabClose" type="button" aria-label="close">✕</button>
+  </div>
+  <div id="sabMsgs"></div>
+  <div class="sab-chips" id="sabChips"></div>
+  <div class="sab-input">
+    <input type="text" id="sabInput" autocomplete="off" aria-label="Sabouna AI question">
+    <button class="sab-send" id="sabSend" type="button" aria-label="Send">➤</button>
+  </div>
+</div>
+<script>
+"use strict";
+/* ================= CORE (pure, testable) ================= */
+function cleanDomain(d){
+  let s=String(d||"").trim().toLowerCase();
+  s=s.replace(/^[a-z][a-z0-9+.-]*:\/\//,"").replace(/^[^/@\s]+@/,"");
+  s=s.split(/[/?#]/)[0].replace(/:\d+$/,"").replace(/^www\./,"").replace(/\.+$/,"");
+  if(s&&!/^[a-z0-9.-]+$/.test(s)){try{s=new URL("http://"+s).hostname.replace(/^www\./,"");}catch(e){}}
+  return s;
+}
+function isValidDomain(d){return /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d);}
+function domainOf(addr){
+  const s=String(addr||"");
+  const angle=s.match(/<([^<>]+)>/);
+  const target=angle?angle[1]:s;
+  const m=target.match(/@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/);
+  return m?m[1].toLowerCase().replace(/\.+$/,""):null;
+}
+function allDomainsOf(addr){
+  const s=String(addr||"");const out=[];
+  for(const part of s.split(",")){const d=domainOf(part);if(d)out.push(d);}
+  return out;
+}
+function registrable(d){
+  if(!d)return null;
+  const clean=d.toLowerCase().replace(/\.+$/,"");
+  const p=clean.split(".");if(p.length<=2)return clean;
+  const twoLevel=["co.uk","org.uk","ac.uk","gov.uk","com.au","net.au","org.au","co.nz","com.br","co.jp","co.in","com.tr","com.eg","com.sa","com.iq","co.za","com.mx","com.ar","com.pl","github.io","gitlab.io","herokuapp.com","netlify.app","vercel.app","appspot.com","blogspot.com"];
+  const last2=p.slice(-2).join(".");return twoLevel.includes(last2)?p.slice(-3).join("."):last2;
+}
+function aligned(a,b){if(!a||!b)return false;return registrable(a)===registrable(b);}
+function isValidIPv4(ip){
+  const m=String(ip).match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(\/(\d{1,2}))?$/);
+  if(!m)return false;
+  for(let i=1;i<=4;i++)if(+m[i]>255)return false;
+  if(m[6]!==undefined&&+m[6]>32)return false;
+  return true;
+}
+function isValidIPv6(ip){
+  let s=String(ip);const cidr=s.match(/\/(\d{1,3})$/);
+  if(cidr){if(+cidr[1]>128)return false;s=s.slice(0,-cidr[0].length);}
+  if(!/^[0-9a-fA-F:]+$/.test(s))return false;
+  if((s.match(/::/g)||[]).length>1)return false;
+  const groups=s.split(":").filter(g=>g!=="");
+  if(groups.some(g=>!/^[0-9a-fA-F]{1,4}$/.test(g)))return false;
+  return s.includes("::")?groups.length<=7:groups.length===8;
+}
+
+function parseSPF(record){
+  const out={present:false,mechanisms:[],lookups:0,all:null,issues:[]};
+  if(!record)return out;
+  const rec=record.trim().replace(/^"|"$/g,"");
+  if(!/^v=spf1(\s|$)/i.test(rec))return out;
+  out.present=true;
+  const parts=rec.split(/\s+/).slice(1).filter(Boolean);
+  let seenAll=false,hasRedirect=false;
+  for(const part of parts){
+    const mod=part.match(/^(redirect|exp)=(.+)$/i);
+    if(mod){
+      const name=mod[1].toLowerCase();
+      out.mechanisms.push({type:name,value:mod[2]});
+      if(name==="redirect"){out.lookups++;hasRedirect=true;
+        if(!isValidDomain(mod[2].toLowerCase()))out.issues.push({level:"warn",code:"spf-bad-value",detail:part});}
+      continue;
+    }
+    if(/^[a-z][a-z0-9_-]*=/i.test(part)){out.mechanisms.push({type:"modifier",value:part});
+      out.issues.push({level:"warn",code:"spf-unknown-modifier",detail:part});continue;}
+    const m=part.match(/^([+\-~?]?)(include|a|mx|ptr|exists|ip4|ip6|all)([:\/].*)?$/i);
+    if(!m){out.mechanisms.push({type:"unknown",value:part});out.issues.push({level:"warn",code:"spf-unknown",detail:part});continue;}
+    const qual=m[1]||"+",type=m[2].toLowerCase(),rest=(m[3]||"").replace(/^:/,"");
+    if(seenAll)out.issues.push({level:"warn",code:"spf-after-all",detail:part});
+    out.mechanisms.push({type,qualifier:qual,value:rest});
+    if(["include","a","mx","ptr","exists"].includes(type)&&!seenAll)out.lookups++;
+    if(type==="all"){if(seenAll)out.issues.push({level:"warn",code:"spf-duplicate-all",detail:part});
+      else{out.all=qual+"all";seenAll=true;}}
+    if(type==="ptr")out.issues.push({level:"warn",code:"spf-ptr",detail:part});
+    if((type==="include"||type==="exists")&&!/^([a-z0-9_-]+\.)+[a-z]{2,}$/.test(rest.split("/")[0].toLowerCase()))
+      out.issues.push({level:"fail",code:"spf-bad-value",detail:part});
+    if(type==="ip4"&&!isValidIPv4(rest))out.issues.push({level:"fail",code:"spf-bad-value",detail:part});
+    if(type==="ip6"&&!isValidIPv6(rest))out.issues.push({level:"fail",code:"spf-bad-value",detail:part});
+  }
+  if(hasRedirect&&out.all)out.issues.push({level:"warn",code:"spf-redirect-with-all",detail:""});
+  if(out.lookups>10)out.issues.push({level:"fail",code:"spf-lookups",detail:String(out.lookups)});
+  else if(out.lookups>=8)out.issues.push({level:"warn",code:"spf-lookups-near",detail:String(out.lookups)});
+  if(!out.all&&!hasRedirect)out.issues.push({level:"warn",code:"spf-no-all",detail:""});
+  if(out.all==="+all")out.issues.push({level:"fail",code:"spf-plus-all",detail:"+all"});
+  if(out.all==="?all")out.issues.push({level:"warn",code:"spf-neutral-all",detail:"?all"});
+  if(out.all==="~all")out.issues.push({level:"warn",code:"spf-soft-all",detail:"~all"});
+  return out;
+}
+function parseDMARC(record){
+  const out={present:false,tags:{},issues:[]};
+  if(!record)return out;
+  const rec=record.trim().replace(/^"|"$/g,"");
+  if(!/^v\s*=\s*DMARC1(\s|;|$)/i.test(rec))return out;
+  out.present=true;
+  for(const seg of rec.split(";")){
+    const m=seg.trim().match(/^([a-z]+)\s*=\s*(.+)$/i);if(!m)continue;
+    const k=m[1].toLowerCase();
+    if(out.tags[k]!==undefined)out.issues.push({level:"fail",code:"dmarc-duplicate",detail:k});
+    else out.tags[k]=m[2].trim();
+  }
+  const p=(out.tags.p||"").toLowerCase();
+  if(!p)out.issues.push({level:"fail",code:"dmarc-no-p",detail:""});
+  else if(p==="none")out.issues.push({level:"warn",code:"dmarc-none",detail:"p=none"});
+  else if(p==="quarantine")out.issues.push({level:"warn",code:"dmarc-quarantine",detail:"p=quarantine"});
+  else if(p!=="reject")out.issues.push({level:"fail",code:"dmarc-bad-p",detail:p});
+  if(out.tags.sp!==undefined&&!["none","quarantine","reject"].includes(out.tags.sp.toLowerCase()))
+    out.issues.push({level:"fail",code:"dmarc-bad-sp",detail:out.tags.sp});
+  if(out.tags.pct!==undefined){
+    if(!/^\d+$/.test(out.tags.pct)||+out.tags.pct>100)out.issues.push({level:"fail",code:"dmarc-bad-pct",detail:out.tags.pct});
+    else if(+out.tags.pct<100)out.issues.push({level:"warn",code:"dmarc-pct",detail:out.tags.pct});}
+  if(!out.tags.rua)out.issues.push({level:"warn",code:"dmarc-no-rua",detail:""});
+  else if(!out.tags.rua.split(",").every(u=>/^mailto:[^@\s]+@[^@\s]+\.[^@\s]+(!\d+[kmgt]?)?$/i.test(u.trim())))
+    out.issues.push({level:"fail",code:"dmarc-bad-rua",detail:out.tags.rua});
+  if(out.tags.sp&&out.tags.sp.toLowerCase()==="none"&&p!=="none")out.issues.push({level:"warn",code:"dmarc-sp-none",detail:"sp=none"});
+  return out;
+}
+function parseDKIM(record){
+  const out={present:false,tags:{},keyBits:null,revoked:false,invalid:false,ed25519:false,issues:[]};
+  if(!record)return out;
+  const rec=record.trim().replace(/^"|"$/g,"");
+  if(/^v\s*=\s*(DMARC1|spf1)/i.test(rec))return out;
+  if(!/(^|;)\s*(v\s*=\s*DKIM1|k\s*=|p\s*=)/i.test(rec))return out;
+  out.present=true;
+  for(const seg of rec.split(";")){const m=seg.trim().match(/^([a-z]+)\s*=\s*(.*)$/i);
+    if(m&&out.tags[m[1].toLowerCase()]===undefined)out.tags[m[1].toLowerCase()]=m[2].replace(/\s+/g,"");}
+  const p=out.tags.p;
+  if(p===undefined||p===""){out.revoked=true;out.issues.push({level:"fail",code:"dkim-revoked",detail:""});return out;}
+  if(!/^[A-Za-z0-9+/]+={0,2}$/.test(p)||p.length<40){
+    out.invalid=true;out.issues.push({level:"fail",code:"dkim-invalid",detail:""});return out;}
+  if((out.tags.k||"rsa").toLowerCase()==="ed25519"){out.ed25519=true;}
+  else{
+    const len=p.length;
+    out.keyBits=len>=640?4096:len>=320?2048:len>=180?1024:512;
+    if(out.keyBits<2048)out.issues.push({level:"warn",code:"dkim-weak-key",detail:String(out.keyBits)});
+  }
+  if((out.tags.t||"").toLowerCase().split(":").includes("y"))out.issues.push({level:"warn",code:"dkim-testing",detail:"t=y"});
+  return out;
+}
+function scoreDomain(r){
+  /* Weights sum to 100 when DKIM is checked; when not checked the score is
+     normalized over the checked parts only (disclosed in the UI). */
+  let score=0;
+  if(r.spf&&r.spf.present){score+=20;
+    if(r.spf.all==="-all")score+=10;else if(r.spf.all==="~all")score+=4;
+    else if(r.spf.all==="+all")score-=12;
+    if(r.spf.lookups>10)score-=10;
+    if(r.spfCount>1)score-=15;
+    if(r.spf.issues.some(i=>i.level==="fail"&&i.code==="spf-bad-value"))score-=6;}
+  if(r.dmarc&&r.dmarc.present){score+=18;
+    const p=(r.dmarc.tags.p||"").toLowerCase();
+    let pct=100;
+    if(r.dmarc.tags.pct!==undefined&&/^\d+$/.test(r.dmarc.tags.pct))pct=Math.min(100,+r.dmarc.tags.pct);
+    const policyPts=p==="reject"?20:p==="quarantine"?12:p==="none"?2:0;
+    score+=Math.round(policyPts*pct/100);
+    const ruaOk=r.dmarc.tags.rua&&!r.dmarc.issues.some(i=>i.code==="dmarc-bad-rua");
+    if(ruaOk)score+=4;
+    const fails=r.dmarc.issues.filter(i=>i.level==="fail").length;
+    score-=Math.min(12,fails*6);
+    if(r.dmarcCount>1)score-=10;}
+  let maxPossible=100;
+  if(r.dkimChecked){
+    if(r.dkim&&r.dkim.present&&!r.dkim.revoked&&!r.dkim.invalid){
+      score+=(r.dkim.ed25519||r.dkim.keyBits>=2048)?15:8;
+      if(r.dkim.issues.some(i=>i.code==="dkim-testing"))score-=4;
+    }
+  }else maxPossible=85;
+  if(r.mx&&r.mx.length)score+=5;
+  if(r.mtaSts)score+=3;
+  if(r.bimi)score+=2;
+  if(r.caa)score+=3;
+  return Math.max(0,Math.min(100,Math.round(score/maxPossible*100)));
+}
+function unfoldHeaders(raw){
+  const lines=String(raw||"").replace(/\r\n/g,"\n").replace(/\r/g,"\n").split("\n");
+  const headers=[];let cur=null;
+  for(const line of lines){
+    if(line.trim()===""&&cur)break;
+    if(/^[ \t]/.test(line)&&cur){cur.value+=" "+line.trim();continue;}
+    const m=line.match(/^([A-Za-z][A-Za-z0-9-]*)\s*:\s*(.*)$/);
+    if(m){cur={name:m[1].toLowerCase(),value:m[2].trim()};headers.push(cur);}
+  }
+  return headers;
+}
+function decodeMimeWords(s){
+  return String(s||"").replace(/=\?[^?]+\?([bBqQ])\?([^?]*)\?=/g,(all,enc,data)=>{
+    try{
+      if(enc.toLowerCase()==="b")return decodeURIComponent(escape(atob(data)));
+      return decodeURIComponent(data.replace(/_/g," ").replace(/=([0-9A-Fa-f]{2})/g,"%$1"));
+    }catch(e){return all;}
+  });
+}
+function parseHeaders(raw){
+  const headers=unfoldHeaders(raw);
+  const get=n=>{const h=headers.find(x=>x.name===n);return h?h.value:null;};
+  const getAll=n=>headers.filter(x=>x.name===n).map(x=>x.value);
+  const from=get("from"),replyTo=get("reply-to"),returnPath=get("return-path"),messageId=get("message-id");
+  const fromDomain=domainOf(from);
+  /* Only the topmost Authentication-Results (added by the final receiver) is trusted. */
+  const auth={spf:null,dkim:null,dmarc:null,raw:get("authentication-results")};
+  const authIds={};
+  if(auth.raw){
+    for(const k of ["spf","dkim","dmarc"]){
+      const results=[...auth.raw.matchAll(new RegExp("\\b"+k+"\\s*=\\s*([a-z]+)","gi"))].map(m=>m[1].toLowerCase());
+      if(results.length)auth[k]=results.includes("pass")?"pass":results[0];
+    }
+    const mf=auth.raw.match(/smtp\.mailfrom\s*=\s*([^\s;]+)/i);
+    const hd=auth.raw.match(/header\.d\s*=\s*([^\s;]+)/i);
+    const hf=auth.raw.match(/header\.from\s*=\s*([^\s;]+)/i);
+    if(mf)authIds.mailfrom=domainOf(mf[1])||mf[1].toLowerCase();
+    if(hd)authIds.dkimDomain=hd[1].toLowerCase();
+    if(hf)authIds.headerFrom=hf[1].toLowerCase();
+  }
+  const replyDomains=getAll("reply-to").flatMap(allDomainsOf);
+  const fromDomains=getAll("from").flatMap(allDomainsOf);
+  const replyDomain=replyDomains[0]||null;
+  const rpDomain=domainOf(returnPath);
+  const midDomain=messageId?domainOf(messageId.replace(/^</,"<x@").replace(/>$/,""))||domainOf(messageId):null;
+  const displayName=from?decodeMimeWords(((from.match(/^\s*"?([^"<]+?)"?\s*</)||[])[1]||"").trim()):null;
+  let displayDomain=null;
+  if(displayName){
+    displayDomain=domainOf(displayName);
+    if(!displayDomain){const dm=displayName.toLowerCase().match(/\b([a-z0-9-]+\.)+[a-z]{2,}\b/);
+      if(dm&&isValidDomain(dm[0]))displayDomain=dm[0];}
+  }
+  const hops=getAll("received").map(v=>{
+    const datePart=v.split(";").pop().trim();
+    const ts=Date.parse(datePart);
+    const fromM=v.match(/from\s+([^\s(;]+)/i),byM=v.match(/\bby\s+([^\s(;]+)/i);
+    const ipM=v.match(/\[(\d{1,3}(?:\.\d{1,3}){3})\]/)||v.match(/\[IPv6:([0-9a-fA-F:]+)\]/i);
+    return {from:fromM?fromM[1].replace(/;$/,""):null,by:byM?byM[1].replace(/;$/,""):null,
+      ip:ipM?ipM[1]:null,time:isNaN(ts)?null:ts,raw:v};
+  }).reverse();
+  for(let i=0;i<hops.length;i++){hops[i].delaySec=(i>0&&hops[i].time&&hops[i-1].time)?Math.round((hops[i].time-hops[i-1].time)/1000):null;}
+  const dateHdr=get("date");const dateTs=dateHdr?Date.parse(dateHdr):NaN;
+  const findings=[];
+  const push=(level,code,detail)=>findings.push({level,code,detail:detail||""});
+  if(!headers.length)push("fail","hdr-empty","");
+  else if(!from&&!hops.length&&!auth.raw)push("fail","hdr-empty","");
+  if(headers.length&&!from)push("warn","hdr-no-from","");
+  for(const k of ["spf","dkim","dmarc"]){
+    if(auth[k]==="pass")push("pass","auth-pass",k.toUpperCase());
+    else if(auth[k]==="fail")push("fail","auth-fail",k.toUpperCase()+"="+auth[k]);
+    else if(auth[k])push("warn","auth-weak",k.toUpperCase()+"="+auth[k]);
+    else push("warn","auth-missing",k.toUpperCase());
+  }
+  if(fromDomain&&authIds.headerFrom&&!aligned(authIds.headerFrom,fromDomain))
+    push("fail","auth-misaligned","DMARC header.from="+authIds.headerFrom+" ≠ "+fromDomain);
+  if(fromDomain&&authIds.dkimDomain&&auth.dkim==="pass"&&!aligned(authIds.dkimDomain,fromDomain))
+    push("warn","auth-misaligned","DKIM d="+authIds.dkimDomain+" ≠ "+fromDomain);
+  if(fromDomain&&authIds.mailfrom&&auth.spf==="pass"&&!aligned(authIds.mailfrom,fromDomain))
+    push("warn","auth-misaligned","SPF mailfrom="+authIds.mailfrom+" ≠ "+fromDomain);
+  for(const d of replyDomains)if(fromDomain&&!aligned(fromDomain,d))push("warn","reply-mismatch",fromDomain+" ≠ "+d);
+  for(const d of fromDomains.slice(1))if(fromDomain&&!aligned(fromDomain,d))push("fail","multi-from",fromDomain+" / "+d);
+  if(fromDomain&&rpDomain&&!aligned(fromDomain,rpDomain))push("warn","rp-mismatch",fromDomain+" ≠ "+rpDomain);
+  if(displayDomain&&fromDomain&&!aligned(displayDomain,fromDomain))push("fail","display-spoof",displayName+" / "+fromDomain);
+  if(from&&/urgent|verify|password|حسابك|كلمة المرور|عاجل/i.test(get("subject")||""))push("info","subject-pressure",get("subject")||"");
+  const neg=hops.find(h=>h.delaySec!==null&&h.delaySec<-60);
+  if(neg)push("warn","hop-clock",String(neg.delaySec));
+  const slow=hops.find(h=>h.delaySec!==null&&h.delaySec>3600);
+  if(slow)push("info","hop-slow",String(slow.delaySec));
+  if(!isNaN(dateTs)&&hops.length&&hops[hops.length-1].time){
+    const skew=Math.round((hops[hops.length-1].time-dateTs)/1000);
+    if(Math.abs(skew)>86400)push("warn","date-skew",String(skew));
+  }
+  let risk=0;
+  for(const f of findings){if(f.level==="fail")risk+=30;else if(f.level==="warn")risk+=12;}
+  risk=Math.min(100,risk);
+  const valid=headers.length>0&&!!(from||hops.length||auth.raw);
+  return {valid,headers:headers.length,from,fromDomain,replyTo,replyDomain,returnPath,rpDomain,messageId,midDomain,
+    subject:get("subject"),date:dateHdr,auth,hops,findings,risk};
+}
+function xmlUnescape(s){
+  return String(s||"")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1")
+    .replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"')
+    .replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n))
+    .replace(/&amp;/g,"&").trim();
+}
+function xmlTag(block,tag){const m=block.match(new RegExp("<"+tag+"[^>]*>([\\s\\S]*?)</"+tag+">","i"));return m?xmlUnescape(m[1]):null;}
+function parseDMARCReport(xml){
+  const s=String(xml||"").replace(/<!--[\s\S]*?-->/g,"");
+  if(!/<feedback[\s>]/i.test(s))return null;
+  const org=xmlTag(s,"org_name");
+  const policyBlock=(s.match(/<policy_published>([\s\S]*?)<\/policy_published>/i)||[])[1]||"";
+  const domain=xmlTag(policyBlock,"domain")||xmlTag(s,"domain");
+  const begin=parseInt(xmlTag(s,"begin")||"",10),end=parseInt(xmlTag(s,"end")||"",10);
+  const records=[];
+  const recRe=/<record(?:\s[^>]*)?>([\s\S]*?)<\/record>/gi;let m;
+  while((m=recRe.exec(s))!==null){
+    const b=m[1];
+    const countRaw=(xmlTag(b,"count")||"").trim();
+    if(!/^\d+$/.test(countRaw))continue;
+    const count=+countRaw;
+    if(count<=0||count>100000000)continue;
+    const evalBlock=(b.match(/<policy_evaluated>([\s\S]*?)<\/policy_evaluated>/i)||[])[1]||"";
+    const disp=(xmlTag(evalBlock,"disposition")||"").toLowerCase();
+    records.push({
+      ip:xmlTag(b,"source_ip")||"?",
+      count,
+      disposition:["none","quarantine","reject"].includes(disp)?disp:"unknown",
+      dkimEval:(xmlTag(evalBlock,"dkim")||"").toLowerCase(),
+      spfEval:(xmlTag(evalBlock,"spf")||"").toLowerCase(),
+      headerFrom:xmlTag(b,"header_from")||""
+    });
+  }
+  if(!records.length)return null;
+  const total=records.reduce((a,r)=>a+r.count,0);
+  const sum=fn=>records.reduce((a,r)=>a+(fn(r)?r.count:0),0);
+  const pct=n=>total?Math.round(1000*n/total)/10:0;
+  const byIp={};
+  for(const r of records){byIp[r.ip]=(byIp[r.ip]||0)+r.count;}
+  const topIps=Object.entries(byIp).map(([ip,count])=>({ip,count})).sort((a,b)=>b.count-a.count).slice(0,10);
+  return {org,domain,begin:isNaN(begin)?null:begin,end:isNaN(end)?null:end,records:records.length,total,
+    spfPass:pct(sum(r=>r.spfEval==="pass")),dkimPass:pct(sum(r=>r.dkimEval==="pass")),
+    alignedPass:pct(sum(r=>r.spfEval==="pass"||r.dkimEval==="pass")),
+    rejected:sum(r=>r.disposition==="reject"),quarantined:sum(r=>r.disposition==="quarantine"),
+    noneDisp:sum(r=>r.disposition==="none"),unknownDisp:sum(r=>r.disposition==="unknown"),topIps,rows:records};
+}
+function buildDMARC(opts){
+  const parts=["v=DMARC1","p="+opts.policy];
+  if(opts.subPolicy&&opts.subPolicy!==opts.policy)parts.push("sp="+opts.subPolicy);
+  if(opts.rua){
+    const addrs=String(opts.rua).split(",").map(a=>a.trim().replace(/^mailto:/i,""))
+      .filter(a=>/^[^@\s;]+@[^@\s;]+\.[^@\s;]+$/.test(a));
+    if(addrs.length)parts.push("rua="+addrs.map(a=>"mailto:"+a).join(","));
+  }
+  const pct=Math.max(0,Math.min(100,parseInt(opts.pct,10)||0));
+  if(opts.pct!==undefined&&pct<100)parts.push("pct="+pct);
+  parts.push("adkim=r","aspf=r");
+  return parts.join("; ");
+}
+function buildSPF(mechanisms,ips,all){
+  const parts=["v=spf1"];
+  for(const m of mechanisms)parts.push(m);
+  for(const ip of (ips||[])){
+    if(isValidIPv4(ip))parts.push("ip4:"+ip);
+    else if(isValidIPv6(ip))parts.push("ip6:"+ip);
+  }
+  parts.push(all||"-all");
+  return parts.join(" ");
+}
+if(typeof module!=="undefined"&&module.exports){module.exports={cleanDomain,isValidDomain,domainOf,registrable,aligned,isValidIPv4,isValidIPv6,parseSPF,parseDMARC,parseDKIM,scoreDomain,parseHeaders,parseDMARCReport,buildDMARC,buildSPF};}
+</script>
+<script>
+"use strict";
+/* ================= i18n ================= */
+const I18N={
+ar:{title:"حارس مصادقة البريد الإلكتروني",subtitle:"فحص حي حقيقي لسجلات SPF وDKIM وDMARC من DNS مباشرة، تحليل ترويسات الرسائل لكشف الانتحال، وتحليل تقارير DMARC — كل الحسابات تتم فعلياً على بيانات حقيقية داخل متصفحك.",
+by:"بقلم",author:"المبرمج مرتضى",dashTitle:"لوحة التحكم — مؤشرات حقيقية",export:"تصدير التقرير JSON",clear:"مسح السجل",
+gaugeLbl:"نتيجة آخر فحص نطاق /100",chartTitle:"نتائج فحوصات النطاقات المحفوظة (من بياناتك الفعلية)",
+tabDomain:"فحص نطاق حي (DNS)",tabHeaders:"تحليل ترويسات رسالة",tabReport:"تقرير DMARC XML",tabBuilder:"منشئ السجلات",tabHistory:"السجل",
+domTitle:"فحص مصادقة نطاق — مباشرة من DNS الحقيقي",domDesc:"أدخل أي نطاق وسيستعلم المتصفح فعلياً عن سجلاته العامة عبر DNS-over-HTTPS (Cloudflare): SPF وDMARC وDKIM (بالمحدّد الذي تدخله) وMX وMTA-STS وBIMI وCAA، ثم يحسب نتيجة حقيقية ويفسّر كل ملاحظة. لا تُرسل بياناتك لأي خادم آخر.",
+domLbl:"النطاق",selLbl:"محدّد DKIM (اختياري)",scan:"افحص الآن",scanning:"جارٍ الاستعلام من DNS…",
+domHint:"جرّب نطاقك أو أي نطاق عام. محدّد DKIM الشائع: google لـ Google Workspace، وselector1 لـ Microsoft 365. بدون محدّد لن يُفحص DKIM (لا يمكن تخمينه بصدق).",
+hdrTitle:"تحليل ترويسات رسالة وكشف مؤشرات الانتحال",hdrDesc:"الصق الترويسات الخام لأي رسالة وصلتك (في Gmail: ⋮ ← إظهار الأصل؛ في Outlook: خصائص الرسالة ← ترويسات الإنترنت). يحلّلها المتصفح محلياً: نتائج SPF/DKIM/DMARC، سلسلة الخوادم وأزمنة التأخير، وتطابق From وReply-To وReturn-Path. لا تغادر الترويسات جهازك أبداً.",
+analyze:"حلّل الترويسات",sampleHdr:"تحميل مثال تدريبي",
+repTitle:"تحليل تقرير DMARC التجميعي (XML)",repDesc:"الصق محتوى ملف تقرير DMARC الذي يصلك على عنوان rua، أو ارفع الملف. سيحسب فعلياً: إجمالي الرسائل، نسب نجاح SPF وDKIM والمحاذاة، الإجراءات المتخذة، وأهم عناوين IP المرسلة.",
+analyzeXml:"حلّل التقرير",uploadXml:"رفع ملف XML",sampleXml:"تحميل مثال تدريبي",
+bldTitle:"منشئ سجلات DMARC وSPF",bldDesc:"اختر الإعدادات وسيُولَّد السجل الصحيح جاهزاً للنسخ إلى إعدادات DNS نطاقك. جرّب بعدها فحصه في تبويب «فحص نطاق حي».",
+bDomain:"نطاقك",bPolicy:"السياسة (p)",bRua:"بريد التقارير (rua) — اختياري",bPct:"نسبة التطبيق pct: ",copy:"نسخ السجل",copied:"تم النسخ ✓",
+spfMx:"خوادم MX الخاصة بالنطاق",spfExtra:"عناوين IP إضافية (مفصولة بمسافة)",spfAll:"الإجراء الافتراضي",
+histTitle:"سجل فحوصاتك المحفوظة",histDesc:"تُحفظ نتائج فحص النطاقات وتحليلات الترويسات والتقارير في متصفحك فقط (localStorage) وتغذّي لوحة التحكم أعلاه.",
+footNote:"أداة دفاعية: تفحص السجلات العامة فقط ولا تطلب كلمات مرور ولا ترسل بريداً. الفحص الحي يعتمد على DNS-over-HTTPS من Cloudflare.",
+sabSub:"مساعدك داخل المشروع",sabPlaceholder:"اسأل صابونة عن المشروع أو بياناتك…",
+kScans:"فحوصات نطاقات",kAvg:"متوسط النتيجة",kHeaders:"ترويسات حُلّلت",kReports:"تقارير DMARC",kPass:"ملاحظات ناجحة",kWarn:"تحذيرات",kFail:"مشاكل خطيرة",kLast:"آخر نطاق فُحص",
+noData:"لا بيانات بعد — افحص أول نطاق في تبويب «فحص نطاق حي» وستظهر مؤشراتك الحقيقية هنا.",
+logReady:"اللوحة جاهزة. كل المؤشرات محسوبة من فحوصاتك الفعلية المحفوظة في هذا المتصفح.",
+invalidDomain:"أدخل نطاقاً صحيحاً مثل example.com (بدون مسافات).",dnsFail:"تعذّر الاستعلام من DNS الآن (شبكة أو حظر). تحقق من اتصالك وحاول مجدداً — لم تُختلق أي نتيجة.",
+scoreOf:"النتيجة",forDomain:"لنطاق",checkedAt:"فُحص في",
+f_spf_ok:"سجل SPF موجود",f_spf_missing:"لا يوجد سجل SPF",f_spf_missing_d:"بدون SPF يستطيع أي خادم ادعاء الإرسال باسم نطاقك. أنشئ سجلاً من تبويب «منشئ السجلات».",
+f_dmarc_ok:"سجل DMARC موجود",f_dmarc_missing:"لا يوجد سجل DMARC",f_dmarc_missing_d:"بدون DMARC لا تعليمات لدى المستقبِلين عند فشل المصادقة، والانتحال أسهل بكثير.",
+f_dkim_ok:"مفتاح DKIM موجود",f_dkim_missing:"لم يُعثر على مفتاح DKIM بهذا المحدّد",f_dkim_missing_d:"تحقق من اسم المحدّد عند مزوّد بريدك، أو أن التوقيع غير مفعّل أصلاً.",
+f_dkim_skip:"لم يُفحص DKIM",f_dkim_skip_d:"لم تدخل محدّداً، فلم نخمّن. أُعطي نصف الدرجة محايداً في النتيجة وذُكر ذلك بصراحة.",
+f_mx_ok:"سجلات MX موجودة",f_mx_missing:"لا سجلات MX",f_mx_missing_d:"النطاق لا يستقبل بريداً (قد يكون مقصوداً لنطاقات الإرسال فقط).",
+f_mtasts_ok:"MTA-STS مفعّل",f_mtasts_missing:"لا MTA-STS",f_mtasts_missing_d:"بدونه يمكن خفض تشفير TLS أثناء النقل. يُنصح بتفعيله.",
+f_bimi_ok:"BIMI موجود",f_bimi_missing:"لا BIMI",f_bimi_missing_d:"اختياري: يعرض شعارك بجانب الرسائل في Gmail وغيره (يتطلب DMARC صارماً).",
+f_caa_ok:"سجل CAA موجود",f_caa_missing:"لا سجل CAA",f_caa_missing_d:"CAA يحدّد من يصدر شهادات TLS لنطاقك.",
+mech:"الآليات",lookups:"استعلامات DNS",keyBits:"حجم المفتاح التقريبي",bit:"بت",policy:"السياسة",reportsTo:"التقارير إلى",none:"لا يوجد",
+issueTitles:{"spf-unknown":"آلية SPF غير معروفة","spf-ptr":"آلية ptr مهجورة وبطيئة","spf-lookups":"تجاوز حد 10 استعلامات SPF — سيُعتبر permerror","spf-lookups-near":"اقتراب من حد 10 استعلامات SPF","spf-no-all":"SPF بلا آلية all ختامية","spf-plus-all":"+all خطير: يسمح لأي خادم في العالم بالإرسال باسمك","spf-neutral-all":"?all محايد: حماية شبه معدومة","spf-soft-all":"~all رفض ناعم: الأقوى هو -all","dmarc-no-p":"DMARC بلا سياسة p","dmarc-none":"سياسة DMARC مراقبة فقط (p=none) — لا حماية فعلية بعد","dmarc-quarantine":"p=quarantine جيدة، والرفض reject أقوى","dmarc-bad-p":"قيمة سياسة DMARC غير صالحة","dmarc-bad-pct":"قيمة pct غير صالحة","dmarc-no-rua":"لا عنوان تقارير rua — لن تصلك تقارير DMARC","dmarc-sp-none":"النطاقات الفرعية بلا حماية (sp=none)","dkim-revoked":"مفتاح DKIM ملغي (p فارغة)","dkim-weak-key":"مفتاح DKIM ضعيف — يُنصح بـ 2048 بت على الأقل","dkim-testing":"DKIM في وضع الاختبار (t=y)"},
+hdrRisk:"مؤشر خطر الانتحال",hdrFrom:"المرسِل الظاهر",hdrSubject:"الموضوع",hopsTitle:"سلسلة الخوادم (من الأقدم للأحدث)",hopFrom:"من",hopBy:"بواسطة",delay:"التأخير",sec:"ثانية",min:"دقيقة",hour:"ساعة",day:"يوم",
+hdrFindings:{"hdr-empty":"لم تُقرأ أي ترويسات — الصق الترويسات الخام كاملة.","auth-pass":"ناجح في Authentication-Results","auth-fail":"فاشل/غير ناجح في Authentication-Results — علامة خطر قوية","auth-missing":"لا نتيجة مذكورة في الترويسات","reply-mismatch":"Reply-To من نطاق مختلف عن From — أسلوب احتيال شائع، تحقق قبل الرد","rp-mismatch":"Return-Path من نطاق مختلف (قد يكون شرعياً مع خدمات الإرسال، لكنه يستحق الانتباه)","display-spoof":"اسم العرض يدّعي نطاقاً والعنوان الفعلي من نطاق آخر — انتحال واضح","subject-pressure":"الموضوع يستخدم لغة ضغط/استعجال — أسلوب تصيّد كلاسيكي","hop-clock":"توقيت خادم في السلسلة يسبق سابقه — قد يدل على ترويسات مُدخلة يدوياً","hop-slow":"تأخير طويل بين خادمين في السلسلة","date-skew":"فرق كبير بين تاريخ الرسالة ووقت استلامها"},
+repOrg:"الجهة المُبلِّغة",repDomain:"النطاق",repPeriod:"الفترة",repTotal:"إجمالي الرسائل",repRecords:"سجلات",repSpf:"نجاح SPF (محاذاة)",repDkim:"نجاح DKIM (محاذاة)",repAligned:"محاذاة DMARC (أحدهما)",repRejected:"رُفضت",repQuar:"عُزلت",repNone:"مُرّرت بلا إجراء",topIps:"أهم عناوين IP المرسلة",ipCol:"عنوان IP",countCol:"رسائل",dispCol:"الإجراء",fromCol:"Header From",
+xmlInvalid:"هذا ليس تقرير DMARC XML صالحاً (لا وسم feedback). الصق محتوى الملف كاملاً.",
+hdrEmptyErr:"الصق الترويسات الخام أولاً، أو حمّل المثال التدريبي.",
+histEmpty:"السجل فارغ بعد. نفّذ فحص نطاق أو تحليل ترويسات وسيظهر هنا.",
+histDomain:"فحص نطاق",histHeaders:"تحليل ترويسات",histReport:"تقرير DMARC",riskWord:"خطر",msgsWord:"رسالة",
+dmarcHostTxt:"أضف سجل TXT في DNS باسم: ",spfHostTxt:"أضف سجل TXT في DNS على جذر النطاق (@) بالقيمة:",
+logScan:"فُحص النطاق",logHeaders:"حُلّلت ترويسات",logReport:"حُلّل تقرير DMARC",logCleared:"مُسح السجل المحلي",logExport:"صُدّر التقرير JSON",
+sampleNote:"مثال تدريبي مُصنّع للتجربة فقط — ليست رسالة حقيقية.",
+verdictStrong:"حماية قوية",verdictMid:"حماية متوسطة — أكمل النواقص",verdictWeak:"حماية ضعيفة — النطاق قابل للانتحال بسهولة"},
+en:{title:"Email Auth Guardian",subtitle:"Real live SPF, DKIM and DMARC checks straight from DNS, email-header spoof analysis, and DMARC report parsing — every number is computed from real data in your browser.",
+by:"By",author:"Programmer Mortada",dashTitle:"Dashboard — real indicators",export:"Export report JSON",clear:"Clear history",
+gaugeLbl:"Latest domain score /100",chartTitle:"Saved domain-check scores (from your actual data)",
+tabDomain:"Live domain check (DNS)",tabHeaders:"Email header analysis",tabReport:"DMARC XML report",tabBuilder:"Record builder",tabHistory:"History",
+domTitle:"Domain authentication check — live from real DNS",domDesc:"Enter any domain and your browser queries its public records over DNS-over-HTTPS (Cloudflare): SPF, DMARC, DKIM (with your selector), MX, MTA-STS, BIMI and CAA, then computes a real score and explains every finding. Your data goes nowhere else.",
+domLbl:"Domain",selLbl:"DKIM selector (optional)",scan:"Check now",scanning:"Querying DNS…",
+domHint:"Try your own domain or any public one. Common DKIM selectors: google for Google Workspace, selector1 for Microsoft 365. Without a selector DKIM is not checked (it cannot be honestly guessed).",
+hdrTitle:"Email header analysis & spoof indicators",hdrDesc:"Paste the raw headers of a message you received (Gmail: ⋮ → Show original; Outlook: message properties → Internet headers). Analysis is local: SPF/DKIM/DMARC results, server chain and delays, From / Reply-To / Return-Path alignment. Headers never leave your device.",
+analyze:"Analyze headers",sampleHdr:"Load training example",
+repTitle:"DMARC aggregate report (XML) analysis",repDesc:"Paste a DMARC report file sent to your rua address, or upload it. It computes real totals: message count, SPF/DKIM/alignment pass rates, dispositions, and top sending IPs.",
+analyzeXml:"Analyze report",uploadXml:"Upload XML file",sampleXml:"Load training example",
+bldTitle:"DMARC & SPF record builder",bldDesc:"Pick the settings and a correct record is generated ready to paste into your domain's DNS. Then verify it in the live-check tab.",
+bDomain:"Your domain",bPolicy:"Policy (p)",bRua:"Report email (rua) — optional",bPct:"Enforcement pct: ",copy:"Copy record",copied:"Copied ✓",
+spfMx:"The domain's own MX servers",spfExtra:"Extra IPs (space separated)",spfAll:"Default action",
+histTitle:"Your saved checks",histDesc:"Domain checks, header analyses and reports are stored only in your browser (localStorage) and feed the dashboard above.",
+footNote:"A defensive tool: it checks public records only, never asks for passwords and never sends mail. Live checks use Cloudflare DNS-over-HTTPS.",
+sabSub:"Your in-project assistant",sabPlaceholder:"Ask Sabouna about the project or your data…",
+kScans:"Domain checks",kAvg:"Average score",kHeaders:"Headers analyzed",kReports:"DMARC reports",kPass:"Passing findings",kWarn:"Warnings",kFail:"Serious problems",kLast:"Last domain checked",
+noData:"No data yet — check your first domain in the live-check tab and your real indicators will appear here.",
+logReady:"Dashboard ready. Every indicator is computed from your actual checks stored in this browser.",
+invalidDomain:"Enter a valid domain like example.com (no spaces).",dnsFail:"DNS query failed right now (network or blocking). Check your connection and retry — no result was invented.",
+scoreOf:"Score",forDomain:"for",checkedAt:"Checked at",
+f_spf_ok:"SPF record present",f_spf_missing:"No SPF record",f_spf_missing_d:"Without SPF any server can claim to send as your domain. Build one in the record-builder tab.",
+f_dmarc_ok:"DMARC record present",f_dmarc_missing:"No DMARC record",f_dmarc_missing_d:"Without DMARC receivers get no instruction when authentication fails, and spoofing is far easier.",
+f_dkim_ok:"DKIM key present",f_dkim_missing:"No DKIM key found for this selector",f_dkim_missing_d:"Check the selector name with your mail provider, or signing may not be enabled at all.",
+f_dkim_skip:"DKIM not checked",f_dkim_skip_d:"No selector entered, so we did not guess. Half credit was given neutrally and disclosed here.",
+f_mx_ok:"MX records present",f_mx_missing:"No MX records",f_mx_missing_d:"The domain receives no mail (may be intentional for send-only domains).",
+f_mtasts_ok:"MTA-STS enabled",f_mtasts_missing:"No MTA-STS",f_mtasts_missing_d:"Without it TLS can be downgraded in transit. Enabling it is recommended.",
+f_bimi_ok:"BIMI present",f_bimi_missing:"No BIMI",f_bimi_missing_d:"Optional: shows your logo beside mail in Gmail etc. (needs strict DMARC).",
+f_caa_ok:"CAA record present",f_caa_missing:"No CAA record",f_caa_missing_d:"CAA limits who may issue TLS certificates for your domain.",
+mech:"Mechanisms",lookups:"DNS lookups",keyBits:"Approx. key size",bit:"bit",policy:"Policy",reportsTo:"Reports to",none:"none",
+issueTitles:{"spf-unknown":"Unknown SPF mechanism","spf-ptr":"Deprecated, slow ptr mechanism","spf-lookups":"Over the 10 SPF lookup limit — permerror","spf-lookups-near":"Near the 10 SPF lookup limit","spf-no-all":"SPF has no final all mechanism","spf-plus-all":"+all is dangerous: any server on earth may send as you","spf-neutral-all":"?all neutral: almost no protection","spf-soft-all":"~all softfail: -all is stronger","dmarc-no-p":"DMARC without a p policy","dmarc-none":"DMARC monitoring only (p=none) — no real protection yet","dmarc-quarantine":"p=quarantine is good; reject is stronger","dmarc-bad-p":"Invalid DMARC policy value","dmarc-bad-pct":"Invalid pct value","dmarc-no-rua":"No rua report address — you will receive no DMARC reports","dmarc-sp-none":"Subdomains unprotected (sp=none)","dkim-revoked":"DKIM key revoked (empty p)","dkim-weak-key":"Weak DKIM key — 2048 bit or more recommended","dkim-testing":"DKIM in testing mode (t=y)"},
+hdrRisk:"Spoof-risk indicator",hdrFrom:"Visible sender",hdrSubject:"Subject",hopsTitle:"Server chain (oldest → newest)",hopFrom:"from",hopBy:"by",delay:"delay",sec:"s",min:"min",hour:"h",day:"d",
+hdrFindings:{"hdr-empty":"No headers could be read — paste the full raw headers.","auth-pass":"pass in Authentication-Results","auth-fail":"not passing in Authentication-Results — strong danger sign","auth-missing":"no result stated in the headers","reply-mismatch":"Reply-To is a different domain than From — a classic fraud pattern; verify before replying","rp-mismatch":"Return-Path is a different domain (can be legit with sending services, but worth attention)","display-spoof":"Display name claims one domain, actual address is another — clear spoofing","subject-pressure":"Subject uses pressure/urgency language — classic phishing style","hop-clock":"A server timestamp precedes the previous hop — headers may be hand-inserted","hop-slow":"Long delay between two servers in the chain","date-skew":"Large gap between message date and receipt time"},
+repOrg:"Reporting org",repDomain:"Domain",repPeriod:"Period",repTotal:"Total messages",repRecords:"records",repSpf:"SPF aligned pass",repDkim:"DKIM aligned pass",repAligned:"DMARC aligned (either)",repRejected:"Rejected",repQuar:"Quarantined",repNone:"Passed, no action",topIps:"Top sending IPs",ipCol:"IP address",countCol:"Messages",dispCol:"Disposition",fromCol:"Header From",
+xmlInvalid:"This is not a valid DMARC XML report (no feedback element). Paste the full file.",
+hdrEmptyErr:"Paste raw headers first, or load the training example.",
+histEmpty:"History is empty. Run a domain check or header analysis and it will appear here.",
+histDomain:"Domain check",histHeaders:"Header analysis",histReport:"DMARC report",riskWord:"risk",msgsWord:"messages",
+dmarcHostTxt:"Add a TXT record in DNS named: ",spfHostTxt:"Add a TXT record at the domain root (@) with value:",
+logScan:"Checked domain",logHeaders:"Analyzed headers",logReport:"Analyzed DMARC report",logCleared:"Local history cleared",logExport:"Exported JSON report",
+sampleNote:"Fabricated training example for practice only — not a real message.",
+verdictStrong:"Strong protection",verdictMid:"Medium protection — fix the gaps",verdictWeak:"Weak protection — easy to spoof"}
+};
+
+Object.assign(I18N.ar,{sabName:"صابونة AI",optNone:"none — مراقبة فقط",optQuar:"quarantine — عزل (سبام)",optReject:"reject — رفض (الأقوى)",
+optHard:"-all — رفض صارم (موصى به)",optSoft:"~all — رفض ناعم",optNeutral:"?all — محايد (ضعيف)",
+lookupsNote:"استعلامات مباشرة في هذا السجل فقط — لا تشمل توسعة include المتداخلة، فقد يتجاوز المجموع الحقيقي حد 10",
+domainNotFound:"هذا النطاق غير موجود في DNS (NXDOMAIN) — لم تُحسب أي نتيجة ولم يُحفظ شيء.",
+badSelector:"محدّد DKIM غير صالح: استخدم أحرفاً وأرقاماً ونقاطاً وشرطات فقط.",
+inheritedDmarc:"سجل DMARC موروث من النطاق الرئيسي ويسري على هذا النطاق الفرعي.",
+inheritedCaa:"سجل CAA موروث من النطاق الرئيسي.",
+sampleNotSaved:"مثال تدريبي مُصنّع للتجربة فقط — لا يُحفظ في السجل ولا يدخل لوحة التحكم.",
+builderWarnIp:"عناوين IP غير صالحة حُذفت من السجل: ",builderWarnRua:"بريد تقارير غير صالح حُذف من السجل.",
+builderWarnDomain:"النطاق المدخل غير صالح — تحقق منه قبل نشر السجل.",
+copyFail:"فشل النسخ — انسخ يدوياً",clearConfirm:"مسح كل السجل وسجل الأحداث والمدخلات؟ لا يمكن التراجع.",
+tableTruncated:"يُعرض أول 50 سجلاً فقط — الإجماليات أعلاه تشمل كل السجلات.",
+unknownDisp:"إجراء غير معروف",hdrInvalid:"لم تُقرأ ترويسات صالحة (لا مرسِل ولا خوادم ولا نتائج مصادقة) — لم يُحفظ شيء.",
+fileTooBig:"الملف أكبر من 5MB — الصق محتوى التقرير بدلاً من ذلك.",fileBad:"تعذّرت قراءة الملف.",
+gzFail:"تعذّر فك ضغط ملف .gz في هذا المتصفح — فك ضغطه والصق XML.",
+dmarcDup:"أكثر من سجل DMARC واحد — غير صالح",dkimDup:"أكثر من سجل DKIM واحد بهذا المحدّد"});
+Object.assign(I18N.en,{sabName:"Sabouna AI",optNone:"none — monitoring only",optQuar:"quarantine — spam folder",optReject:"reject — strongest",
+optHard:"-all — hard fail (recommended)",optSoft:"~all — soft fail",optNeutral:"?all — neutral (weak)",
+lookupsNote:"Direct lookups in this record only — nested include expansion is not counted, so the real total may exceed 10",
+domainNotFound:"This domain does not exist in DNS (NXDOMAIN) — no score was computed and nothing was saved.",
+badSelector:"Invalid DKIM selector: use letters, digits, dots and hyphens only.",
+inheritedDmarc:"DMARC record inherited from the parent domain and applies to this subdomain.",
+inheritedCaa:"CAA record inherited from the parent domain.",
+sampleNotSaved:"Fabricated training example for practice only — it is not saved to history and does not enter the dashboard.",
+builderWarnIp:"Invalid IPs were removed from the record: ",builderWarnRua:"Invalid report email was removed from the record.",
+builderWarnDomain:"The entered domain is invalid — check it before publishing the record.",
+copyFail:"Copy failed — copy manually",clearConfirm:"Clear all history, event log and inputs? This cannot be undone.",
+tableTruncated:"Showing the first 50 records only — totals above include every record.",
+unknownDisp:"Unknown disposition",hdrInvalid:"No valid headers could be read (no sender, servers or auth results) — nothing was saved.",
+fileTooBig:"File is larger than 5MB — paste the report content instead.",fileBad:"Could not read the file.",
+gzFail:"Could not decompress the .gz file in this browser — unzip it and paste the XML.",
+dmarcDup:"Multiple DMARC records — invalid",dkimDup:"Multiple DKIM records for this selector"});
+Object.assign(I18N.ar.issueTitles,{"dmarc-pct":"سياسة DMARC تُطبق على نسبة فقط من الرسائل","dmarc-bad-sp":"قيمة sp غير صالحة في DMARC",
+"dmarc-bad-rua":"عنوان تقارير rua غير صالح","dmarc-duplicate":"وسم مكرر في DMARC — السجل غير صالح",
+"spf-unknown-modifier":"معدِّل SPF غير معروف","spf-after-all":"آلية بعد all لا تُقيَّم أبداً","spf-duplicate-all":"آلية all مكررة",
+"spf-redirect-with-all":"redirect مع all — يُتجاهل redirect","spf-bad-value":"قيمة آلية SPF غير صالحة",
+"dkim-invalid":"مفتاح DKIM غير صالح (ليس base64 سليماً)"});
+Object.assign(I18N.en.issueTitles,{"dmarc-pct":"DMARC policy applies to only a percentage of mail","dmarc-bad-sp":"Invalid sp value in DMARC",
+"dmarc-bad-rua":"Invalid rua report address","dmarc-duplicate":"Duplicate DMARC tag — record is invalid",
+"spf-unknown-modifier":"Unknown SPF modifier","spf-after-all":"Mechanism after all is never evaluated","spf-duplicate-all":"Duplicate all mechanism",
+"spf-redirect-with-all":"redirect together with all — redirect is ignored","spf-bad-value":"Invalid SPF mechanism value",
+"dkim-invalid":"Invalid DKIM key (not valid base64)"});
+Object.assign(I18N.ar.hdrFindings,{"auth-weak":"نتيجة غير حاسمة في Authentication-Results","auth-misaligned":"معرّف المصادقة لا يطابق نطاق From الظاهر",
+"multi-from":"أكثر من عنوان From بنطاقات مختلفة","hdr-no-from":"لا ترويسة From في الرسالة"});
+Object.assign(I18N.en.hdrFindings,{"auth-weak":"inconclusive result in Authentication-Results","auth-misaligned":"authentication identifier does not match the visible From domain",
+"multi-from":"multiple From addresses with different domains","hdr-no-from":"no From header in the message"});
+
+let lang="ar";try{const _l=localStorage.getItem("eag-lang");if(_l==="ar"||_l==="en")lang=_l;}catch(e){}
+const t=k=>(I18N[lang]&&I18N[lang][k])||I18N.ar[k]||k;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ================= State ================= */
+let state={history:[],log:[]};
+try{const raw=JSON.parse(localStorage.getItem("eag-state")||"null");
+  if(raw&&typeof raw==="object"&&!Array.isArray(raw))state=raw;}catch(e){}
+if(!Array.isArray(state.history))state.history=[];
+if(!Array.isArray(state.log))state.log=[];
+state.history=state.history.filter(h=>h&&typeof h==="object"&&["domain","headers","report"].includes(h.type)).slice(-200)
+  .map(h=>({...h,score:Math.max(0,Math.min(100,Number(h.score)||0)),risk:Math.max(0,Math.min(100,Number(h.risk)||0)),
+    total:Math.max(0,Number(h.total)||0),pass:Number(h.pass)||0,warn:Number(h.warn)||0,fail:Number(h.fail)||0}));
+state.log=state.log.filter(l=>l&&typeof l==="object"&&typeof l.msg==="string").slice(0,40);
+function save(){try{localStorage.setItem("eag-state",JSON.stringify(state));}catch(e){}}
+function addLog(msg){state.log.unshift({time:new Date().toISOString(),msg});state.log=state.log.slice(0,40);save();renderLog();}
+function renderLog(){
+  $("eventLog").innerHTML=state.log.length?state.log.map(l=>"<div><time>"+esc(new Date(l.time).toLocaleTimeString(lang==="ar"?"ar-EG":"en-GB"))+"</time><span>"+esc(l.msg)+"</span></div>").join("")
+    :"<div><span>"+esc(t("logReady"))+"</span></div>";
+}
+
+/* ================= Dashboard ================= */
+const ICONS={
+ scan:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#38e1c6" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+ avg:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#6d8dff" stroke-width="2"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
+ mail:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#b388ff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/></svg>',
+ rep:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#38e1c6" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>',
+ pass:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#2ee59d" stroke-width="2.4"><path d="M4 12.5l5 5L20 6.5"/></svg>',
+ warn:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ffb020" stroke-width="2"><path d="M12 3L2 21h20z"/><path d="M12 10v5M12 18.5v.5"/></svg>',
+ fail:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg>',
+ last:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#6d8dff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/></svg>'};
+function renderDashboard(){
+  const doms=state.history.filter(h=>h.type==="domain");
+  const hdrs=state.history.filter(h=>h.type==="headers");
+  const reps=state.history.filter(h=>h.type==="report");
+  const last=doms[doms.length-1];
+  const avg=doms.length?Math.round(doms.reduce((a,d)=>a+d.score,0)/doms.length):null;
+  const pass=doms.reduce((a,d)=>a+(d.pass||0),0),warn=doms.reduce((a,d)=>a+(d.warn||0),0),fail=doms.reduce((a,d)=>a+(d.fail||0),0);
+  const score=last?last.score:null;
+  $("gaugeNum").textContent=score===null?"—":score;
+  $("gaugeVal").style.strokeDashoffset=String(477.5-(score===null?0:score/100*477.5));
+  const kpis=[
+    ["scan","info",doms.length,t("kScans")],["avg","info",avg===null?"—":avg,t("kAvg")],
+    ["mail","info",hdrs.length,t("kHeaders")],["rep","info",reps.length,t("kReports")],
+    ["pass","good",pass,t("kPass")],["warn","warn",warn,t("kWarn")],["fail","bad",fail,t("kFail")],
+    ["last","info",last?last.domain:"—",t("kLast")]];
+  $("kpis").innerHTML=kpis.map(k=>'<div class="kpi '+k[1]+'">'+ICONS[k[0]]+'<div class="v" dir="auto">'+esc(k[2])+'</div><div class="l">'+esc(k[3])+"</div></div>").join("");
+  const recent=doms.slice(-14);
+  $("bars").innerHTML=recent.length?recent.map(d=>'<div class="bar-col"><div class="bar-val">'+esc(d.score)+'</div><div class="bar '+(d.score<45?"low":d.score<75?"mid":"")+'" style="height:'+Math.max(4,d.score*0.72)+'px"></div><div class="bar-lbl">'+esc(d.domain)+"</div></div>").join("")
+    :'<div class="empty" style="width:100%">'+esc(t("noData"))+"</div>";
+  renderLog();renderHistory();
+}
+function renderHistory(){
+  const el=$("historyList");
+  if(!state.history.length){el.innerHTML='<div class="empty">'+esc(t("histEmpty"))+"</div>";return;}
+  el.innerHTML=[...state.history].reverse().map(h=>{
+    const when=new Date(h.time).toLocaleString(lang==="ar"?"ar-EG":"en-GB");
+    if(h.type==="domain")return '<div class="hist-item"><div class="hist-score" style="color:'+(h.score>=75?"var(--green)":h.score>=45?"var(--amber)":"var(--red)")+'">'+esc(h.score)+'</div><div><b dir="ltr">'+esc(h.domain)+'</b><div class="hint">'+esc(t("histDomain"))+" · "+esc(when)+"</div></div></div>";
+    if(h.type==="headers")return '<div class="hist-item"><div class="hist-score" style="color:'+(h.risk>=50?"var(--red)":h.risk>=20?"var(--amber)":"var(--green)")+'">'+esc(h.risk)+'</div><div><b dir="auto">'+esc(h.fromDomain||"—")+'</b><div class="hint">'+esc(t("histHeaders"))+" · "+esc(t("riskWord"))+" "+h.risk+"/100 · "+esc(when)+"</div></div></div>";
+    return '<div class="hist-item"><div class="hist-score" style="color:var(--accent)">'+esc(h.total)+'</div><div><b dir="ltr">'+esc(h.domain||"—")+'</b><div class="hint">'+esc(t("histReport"))+" · "+esc(h.total)+" "+esc(t("msgsWord"))+" · "+esc(when)+"</div></div></div>";
+  }).join("");
+}
+</script>
+<script>
+"use strict";
+/* ================= DNS over HTTPS ================= */
+const DNS_TYPES={TXT:16,MX:15,CAA:257};
+async function doh(name,type,allowNx){
+  const url="https://cloudflare-dns.com/dns-query?name="+encodeURIComponent(name)+"&type="+type;
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),12000);
+  let res;
+  try{res=await fetch(url,{headers:{accept:"application/dns-json"},signal:ctl.signal});}
+  finally{clearTimeout(timer);}
+  if(!res.ok)throw new Error("dns "+res.status);
+  const j=await res.json();
+  if(j.Status===3){if(allowNx)return[];const e=new Error("nxdomain");e.code="NXDOMAIN";throw e;}
+  if(j.Status!==0)throw new Error("dns status "+j.Status);
+  return (j.Answer||[]).filter(a=>a.type===DNS_TYPES[type])
+    .map(a=>String(a.data).replace(/^"|"$/g,"").replace(/"\s+"/g,""));
+}
+function findingHTML(level,title,detail){
+  const icon=level==="pass"?"✓":level==="warn"?"!":level==="fail"?"✕":"i";
+  return '<div class="finding '+level+'"><span class="badge">'+icon+'</span><div><b>'+esc(title)+"</b>"+(detail?"<p>"+detail+"</p>":"")+"</div></div>";
+}
+let lastScan=null,scanBusy=false;
+async function scanDomain(){
+  if(scanBusy)return;
+  const domain=cleanDomain($("domainInput").value);
+  const selector=$("selectorInput").value.trim().toLowerCase();
+  const err=$("domainErr");err.style.display="none";
+  if(!isValidDomain(domain)){err.textContent=t("invalidDomain");err.style.display="block";return;}
+  if(selector&&!/^[a-z0-9][a-z0-9._-]*$/.test(selector)){err.textContent=t("badSelector");err.style.display="block";return;}
+  scanBusy=true;
+  const btn=$("scanBtn");btn.disabled=true;$("scanSpin").style.display="inline-block";
+  btn.querySelector("[data-i18n=scan]").textContent=t("scanning");
+  $("domainResults").innerHTML="";
+  try{
+    const parent=registrable(domain);
+    const queries=[doh(domain,"TXT",false),doh("_dmarc."+domain,"TXT",true),doh(domain,"MX",true),
+      doh("_mta-sts."+domain,"TXT",true),doh("default._bimi."+domain,"TXT",true),doh(domain,"CAA",true)];
+    if(selector)queries.push(doh(selector+"._domainkey."+domain,"TXT",true));
+    const [txt,dmarcTxt,mx,mtaSts,bimi,caa,dkimTxt]=await Promise.all(queries);
+    let dmarcRecords=dmarcTxt.filter(r=>/^v\s*=\s*DMARC1/i.test(r.trim()));
+    let dmarcInherited=false,caaRecords=caa,caaInherited=false;
+    if(!dmarcRecords.length&&parent&&parent!==domain){
+      const inh=await doh("_dmarc."+parent,"TXT",true);
+      dmarcRecords=inh.filter(r=>/^v\s*=\s*DMARC1/i.test(r.trim()));
+      dmarcInherited=dmarcRecords.length>0;
+    }
+    if(!caaRecords.length&&parent&&parent!==domain){
+      caaRecords=await doh(parent,"CAA",true);caaInherited=caaRecords.length>0;
+    }
+    const spfRec=txt.find(r=>/^v=spf1(\s|$)/i.test(r.trim()))||null;
+    const spfCount=txt.filter(r=>/^v=spf1(\s|$)/i.test(r.trim())).length;
+    const dmarcRec=dmarcRecords[0]||null;
+    const dkimCandidates=selector?(dkimTxt||[]).filter(r=>/(v\s*=\s*DKIM1|k\s*=|p\s*=)/i.test(r)&&!/^v\s*=\s*(DMARC1|spf1)/i.test(r.trim())):[];
+    const dkimRec=dkimCandidates[0]||null;
+    const spf=parseSPF(spfRec),dmarc=parseDMARC(dmarcRec),dkim=parseDKIM(dkimRec);
+    const result={domain,selector:selector||null,spf,dmarc,dkim,dkimChecked:!!selector,
+      spfCount,dmarcCount:dmarcRecords.length,dkimCount:dkimCandidates.length,dmarcInherited,caaInherited,
+      mx,mtaSts:mtaSts.some(r=>/v=STSv1/i.test(r)),bimi:bimi.some(r=>/v=BIMI1/i.test(r)),caa:caaRecords.length>0,
+      records:{spf:spfRec,dmarc:dmarcRec,dkim:dkimRec,mx,caa:caaRecords}};
+    result.score=scoreDomain(result);
+    lastScan=result;
+    renderDomainResult(result,spfCount);
+    const counts=countFindings(result,spfCount);
+    state.history.push({type:"domain",time:new Date().toISOString(),domain,score:result.score,...counts});
+    state.history=state.history.slice(-200);save();renderDashboard();
+    addLog(t("logScan")+": "+domain+" — "+result.score+"/100");
+  }catch(e){
+    err.textContent=(e&&e.code==="NXDOMAIN")?t("domainNotFound"):t("dnsFail");
+    err.style.display="block";
+  }finally{
+    scanBusy=false;
+    btn.disabled=false;$("scanSpin").style.display="none";
+    btn.querySelector("[data-i18n=scan]").textContent=t("scan");
+  }
+}
+function issueFindings(issues){
+  return (issues||[]).map(i=>findingHTML(i.level,t("issueTitles")[i.code]||i.code,i.detail?"<code>"+esc(i.detail)+"</code>":"")).join("");
+}
+function domainFindingsHTML(r,spfCount){
+  let h="";
+  if(r.spf.present){
+    h+=findingHTML("pass",t("f_spf_ok"),"<code>"+esc(r.records.spf)+"</code><br>"+esc(t("mech"))+": "+r.spf.mechanisms.length+" · "+esc(t("lookups"))+": "+r.spf.lookups+"/10"+(r.spf.all?" · <code>"+esc(r.spf.all)+"</code>":"")+"<br>"+esc(t("lookupsNote")));
+    if(spfCount>1)h+=findingHTML("fail",lang==="ar"?"أكثر من سجل SPF واحد — خطأ permerror":"Multiple SPF records — permerror",String(spfCount));
+    h+=issueFindings(r.spf.issues);
+  }else h+=findingHTML("fail",t("f_spf_missing"),esc(t("f_spf_missing_d")));
+  if(r.dmarc.present){
+    h+=findingHTML("pass",t("f_dmarc_ok"),"<code>"+esc(r.records.dmarc)+"</code><br>"+esc(t("policy"))+": <code>p="+esc(r.dmarc.tags.p||"?")+"</code> · "+esc(t("reportsTo"))+": "+esc(r.dmarc.tags.rua||t("none")));
+    if(r.dmarcInherited)h+=findingHTML("info",t("inheritedDmarc"),"");
+    if(r.dmarcCount>1)h+=findingHTML("fail",t("dmarcDup"),String(r.dmarcCount));
+    h+=issueFindings(r.dmarc.issues);
+  }else h+=findingHTML("fail",t("f_dmarc_missing"),esc(t("f_dmarc_missing_d")));
+  if(!r.dkimChecked)h+=findingHTML("info",t("f_dkim_skip"),esc(t("f_dkim_skip_d")));
+  else if(r.dkim.present&&!r.dkim.revoked&&!r.dkim.invalid){
+    h+=findingHTML("pass",t("f_dkim_ok"),"<code>"+esc(r.selector)+"._domainkey."+esc(r.domain)+"</code> · "+(r.dkim.ed25519?"Ed25519":esc(t("keyBits"))+": ~"+r.dkim.keyBits+" "+esc(t("bit"))));
+    if(r.dkimCount>1)h+=findingHTML("fail",t("dkimDup"),String(r.dkimCount));
+    h+=issueFindings(r.dkim.issues);
+  }else{h+=findingHTML("fail",t("f_dkim_missing"),esc(t("f_dkim_missing_d")));h+=issueFindings(r.dkim.issues);}
+  h+=r.mx.length?findingHTML("pass",t("f_mx_ok"),r.mx.map(m=>"<code>"+esc(m)+"</code>").join(" "))
+                 :findingHTML("warn",t("f_mx_missing"),esc(t("f_mx_missing_d")));
+  h+=r.mtaSts?findingHTML("pass",t("f_mtasts_ok"),""):findingHTML("warn",t("f_mtasts_missing"),esc(t("f_mtasts_missing_d")));
+  h+=r.bimi?findingHTML("pass",t("f_bimi_ok"),""):findingHTML("info",t("f_bimi_missing"),esc(t("f_bimi_missing_d")));
+  h+=r.caa?findingHTML("pass",t("f_caa_ok"),r.records.caa.map(c=>"<code>"+esc(c)+"</code>").join(" ")+(r.caaInherited?"<br>"+esc(t("inheritedCaa")):""))
+          :findingHTML("warn",t("f_caa_missing"),esc(t("f_caa_missing_d")));
+  return h;
+}
+function countFindings(r,spfCount){
+  const tmp=document.createElement("div");tmp.innerHTML=domainFindingsHTML(r,spfCount);
+  return {pass:tmp.querySelectorAll(".finding.pass").length,warn:tmp.querySelectorAll(".finding.warn").length,fail:tmp.querySelectorAll(".finding.fail").length};
+}
+function renderDomainResult(r,spfCount){
+  const verdict=r.score>=75?t("verdictStrong"):r.score>=45?t("verdictMid"):t("verdictWeak");
+  const color=r.score>=75?"var(--green)":r.score>=45?"var(--amber)":"var(--red)";
+  $("domainResults").innerHTML=
+    '<div class="finding info" style="margin-top:16px"><span class="badge" style="font-size:13px">'+r.score+'</span><div><b>'+esc(t("scoreOf"))+" "+r.score+"/100 "+esc(t("forDomain"))+' <span dir="ltr">'+esc(r.domain)+'</span> — <span style="color:'+color+'">'+esc(verdict)+"</span></b><p>"+esc(t("checkedAt"))+" "+esc(new Date().toLocaleString(lang==="ar"?"ar-EG":"en-GB"))+" · DNS-over-HTTPS (Cloudflare)</p></div></div>"+
+    '<div class="findings">'+domainFindingsHTML(r,spfCount)+"</div>";
+}
+
+/* ================= Headers ================= */
+function fmtDelay(sec){
+  if(sec===null||sec===undefined)return "—";
+  const a=Math.abs(sec),sign=sec<0?"−":"";
+  if(a<90)return sign+a+" "+t("sec");
+  if(a<5400)return sign+Math.round(a/60)+" "+t("min");
+  if(a<172800)return sign+(Math.round(a/360)/10)+" "+t("hour");
+  return sign+(Math.round(a/8640)/10)+" "+t("day");
+}
+let lastHeaderSample=false,lastXmlSample=false;
+function analyzeHeaders(isSample,skipSave){
+  const raw=$("headerInput").value;
+  const err=$("headerErr");err.style.display="none";
+  if(!raw.trim()){err.textContent=t("hdrEmptyErr");err.style.display="block";return;}
+  const r=parseHeaders(raw);
+  if(!r.valid){err.textContent=t("hdrInvalid");err.style.display="block";$("headerResults").innerHTML="";return;}
+  const riskColor=r.risk>=50?"var(--red)":r.risk>=20?"var(--amber)":"var(--green)";
+  let h='<div class="finding info" style="margin-top:16px"><span class="badge" style="font-size:13px">'+r.risk+'</span><div><b>'+esc(t("hdrRisk"))+': <span style="color:'+riskColor+'">'+r.risk+"/100</span></b>"+
+    "<p>"+esc(t("hdrFrom"))+': <span dir="auto">'+esc(r.from||"—")+"</span>"+(r.subject?"<br>"+esc(t("hdrSubject"))+': <span dir="auto">'+esc(r.subject)+"</span>":"")+"</p></div></div>";
+  h+='<div class="findings">'+r.findings.map(f=>findingHTML(f.level,(t("hdrFindings")[f.code]||f.code),f.detail?"<code>"+esc(f.detail)+"</code>":"")).join("")+"</div>";
+  if(r.hops.length){
+    h+="<h3 style='margin:20px 0 12px'>"+esc(t("hopsTitle"))+" ("+r.hops.length+")</h3><div class='hops'>"+
+      r.hops.map((hop,i)=>'<div class="hop"><span class="dot">'+(i+1)+'</span><div class="hb"><span dir="ltr">'+esc(t("hopFrom"))+" <b>"+esc(hop.from||"?")+"</b> "+esc(t("hopBy"))+" <b>"+esc(hop.by||"?")+"</b>"+(hop.ip?" ["+esc(hop.ip)+"]":"")+'</span><br><span class="muted">'+(hop.time?esc(new Date(hop.time).toLocaleString(lang==="ar"?"ar-EG":"en-GB")):"—")+(hop.delaySec!==null?" · "+esc(t("delay"))+": "+esc(fmtDelay(hop.delaySec)):"")+"</span></div></div>").join("")+"</div>";
+  }
+  $("headerResults").innerHTML=h;
+  if(isSample||skipSave)return;
+  state.history.push({type:"headers",time:new Date().toISOString(),fromDomain:r.fromDomain,risk:r.risk});
+  state.history=state.history.slice(-200);save();renderDashboard();
+  addLog(t("logHeaders")+": "+(r.fromDomain||"?")+" — "+t("riskWord")+" "+r.risk+"/100");
+}
+const SAMPLE_HEADERS=["Received: from mail-yb1-f42.google.com (mail-yb1-f42.google.com [209.85.219.42])",
+"        by mx.example.org with ESMTPS id abc123",
+"        for <user@example.org>; Tue, 15 Dec 2026 10:05:00 +0300",
+"Received: from laptop.local (unknown [192.168.1.20])",
+"        by mail-yb1-f42.google.com with ESMTPSA id xyz789",
+"        for <user@example.org>; Tue, 15 Dec 2026 10:04:20 +0300",
+"Authentication-Results: mx.example.org;",
+"        dkim=pass header.d=google.com;",
+"        spf=pass (google.com: domain of sender@google.com designates 209.85.219.42 as permitted sender);",
+"        dmarc=pass (p=REJECT) header.from=google.com",
+"From: \"Google Support\" <sender@google.com>",
+"Reply-To: help@secure-verify-center.net",
+"Return-Path: <sender@google.com>",
+"Message-ID: <CAB123@mail.google.com>",
+"Subject: Urgent: verify your password now",
+"Date: Tue, 15 Dec 2026 10:04:15 +0300"].join("\n");
+
+/* ================= DMARC XML ================= */
+function analyzeXML(isSample,skipSave){
+  const err=$("xmlErr");err.style.display="none";
+  const r=parseDMARCReport($("xmlInput").value);
+  if(!r){err.textContent=t("xmlInvalid");err.style.display="block";return;}
+  const period=(r.begin?new Date(r.begin*1000).toLocaleDateString(lang==="ar"?"ar-EG":"en-GB"):"?")+" → "+(r.end?new Date(r.end*1000).toLocaleDateString(lang==="ar"?"ar-EG":"en-GB"):"?");
+  const kpi=(v,l)=>'<div class="kpi info"><div class="v">'+esc(v)+'</div><div class="l">'+esc(l)+"</div></div>";
+  let h='<div class="kpis" style="margin-top:16px">'+
+    kpi(r.total,t("repTotal"))+kpi(r.spfPass+"%",t("repSpf"))+kpi(r.dkimPass+"%",t("repDkim"))+
+    kpi(r.alignedPass+"%",t("repAligned"))+kpi(r.rejected,t("repRejected"))+kpi(r.quarantined,t("repQuar"))+kpi(r.noneDisp,t("repNone"))+(r.unknownDisp?kpi(r.unknownDisp,t("unknownDisp")):"")+"</div>";
+  h+='<p class="hint">'+esc(t("repOrg"))+": <b dir='auto'>"+esc(r.org||"—")+"</b> · "+esc(t("repDomain"))+': <b dir="ltr">'+esc(r.domain||"—")+"</b> · "+esc(t("repPeriod"))+": "+esc(period)+" · "+r.records+" "+esc(t("repRecords"))+"</p>";
+  const maxIp=r.topIps.length?r.topIps[0].count:1;
+  h+='<div class="chart-box"><h3>'+esc(t("topIps"))+'</h3><div class="bars">'+
+    r.topIps.map(x=>'<div class="bar-col"><div class="bar-val">'+x.count+'</div><div class="bar" style="height:'+Math.max(4,Math.round(72*x.count/maxIp))+'px"></div><div class="bar-lbl" dir="ltr">'+esc(x.ip)+"</div></div>").join("")+"</div></div>";
+  h+="<div class=\"table-wrap\"><table><thead><tr><th>"+esc(t("ipCol"))+"</th><th>"+esc(t("countCol"))+"</th><th>SPF</th><th>DKIM</th><th>"+esc(t("dispCol"))+"</th><th>"+esc(t("fromCol"))+"</th></tr></thead><tbody>"+
+    r.rows.slice(0,50).map(x=>'<tr><td dir="ltr">'+esc(x.ip)+"</td><td>"+x.count+'</td><td><span class="pill '+(x.spfEval==="pass"?"pass":x.spfEval==="fail"?"fail":"warn")+'">'+esc(x.spfEval||"—")+'</span></td><td><span class="pill '+(x.dkimEval==="pass"?"pass":x.dkimEval==="fail"?"fail":"warn")+'">'+esc(x.dkimEval||"—")+'</span></td><td>'+esc(x.disposition)+'</td><td dir="ltr">'+esc(x.headerFrom)+"</td></tr>").join("")+
+    "</tbody></table></div>"+(r.rows.length>50?'<p class="hint">'+esc(t("tableTruncated"))+"</p>":"");
+  $("xmlResults").innerHTML=h;
+  if(isSample||skipSave)return;
+  state.history.push({type:"report",time:new Date().toISOString(),domain:r.domain,total:r.total});
+  state.history=state.history.slice(-200);save();renderDashboard();
+  addLog(t("logReport")+": "+(r.domain||"?")+" — "+r.total+" "+t("msgsWord"));
+}
+const SAMPLE_XML=['<?xml version="1.0" encoding="UTF-8"?>',"<feedback>","<report_metadata><org_name>google.com</org_name>",
+"<date_range><begin>1765400000</begin><end>1765486400</end></date_range></report_metadata>",
+"<policy_published><domain>example.com</domain><p>reject</p></policy_published>",
+"<record><row><source_ip>209.85.219.42</source_ip><count>120</count><policy_evaluated><disposition>none</disposition><dkim>pass</dkim><spf>pass</spf></policy_evaluated></row><identifiers><header_from>example.com</header_from></identifiers></record>",
+"<record><row><source_ip>203.0.113.77</source_ip><count>35</count><policy_evaluated><disposition>reject</disposition><dkim>fail</dkim><spf>fail</spf></policy_evaluated></row><identifiers><header_from>example.com</header_from></identifiers></record>",
+"<record><row><source_ip>198.51.100.9</source_ip><count>8</count><policy_evaluated><disposition>quarantine</disposition><dkim>fail</dkim><spf>pass</spf></policy_evaluated></row><identifiers><header_from>example.com</header_from></identifiers></record>",
+"</feedback>"].join("\n");
+
+/* ================= Builder ================= */
+function renderBuilder(){
+  const domain=cleanDomain($("bDomain").value)||"example.com";
+  const pct=parseInt($("bPct").value,10);
+  $("bPctVal").textContent=pct;
+  const dmarc=buildDMARC({policy:$("bPolicy").value,rua:$("bRua").value.trim(),pct});
+  $("dmarcOut").textContent=dmarc;
+  $("dmarcHost").innerHTML=esc(t("dmarcHostTxt"))+"<code>_dmarc."+esc(domain)+"</code>";
+  const mechs=[...document.querySelectorAll("#spfChecks input:checked")].map(c=>c.value);
+  const ips=$("spfExtra").value.trim().split(/\s+/).filter(Boolean);
+  $("spfOut").textContent=buildSPF(mechs,ips,$("spfAll").value);
+  $("spfHost").textContent=t("spfHostTxt");
+  const warns=[];
+  const badIps=ips.filter(ip=>!isValidIPv4(ip)&&!isValidIPv6(ip));
+  if(badIps.length)warns.push(t("builderWarnIp")+badIps.join(" "));
+  const rua=$("bRua").value.trim();
+  if(rua&&!rua.split(",").every(a=>/^[^@\s;]+@[^@\s;]+\.[^@\s;]+$/.test(a.trim().replace(/^mailto:/i,""))))warns.push(t("builderWarnRua"));
+  const bd=$("bDomain").value.trim();
+  if(bd&&!isValidDomain(cleanDomain(bd)))warns.push(t("builderWarnDomain"));
+  $("builderWarn").textContent=warns.join(" · ");
+}
+function copyText(txt,btn){
+  if(!txt)return;
+  const done=ok=>{if(btn.dataset.copying)return;btn.dataset.copying="1";
+    const o=btn.textContent;btn.textContent=ok?t("copied"):t("copyFail");
+    setTimeout(()=>{btn.textContent=o;delete btn.dataset.copying;},1600);};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>done(true)).catch(()=>fallbackCopy(txt,done));
+  else fallbackCopy(txt,done);
+}
+function fallbackCopy(txt,done){
+  const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand("copy");}catch(e){}ta.remove();done(ok);
+}
+</script>
+<script>
+"use strict";
+/* ================= Language / tabs / init ================= */
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el=>{const v=t(el.dataset.i18n);if(typeof v==="string")el.textContent=v;});
+  $("langBtn").textContent=lang==="ar"?"English":"العربية";
+  $("sabInput").placeholder=t("sabPlaceholder");
+  document.title=lang==="ar"?"حارس مصادقة البريد الإلكتروني | Email Auth Guardian — المبرمج مرتضى":"Email Auth Guardian | حارس مصادقة البريد — Programmer Mortada";
+  renderDashboard();renderBuilder();renderChips();
+  if(lastScan)renderDomainResult(lastScan,lastScan.spfCount||1);
+  if($("headerResults").innerHTML&&$("headerInput").value.trim()){
+    analyzeHeaders(lastHeaderSample,true);
+    if(lastHeaderSample){const n=document.createElement("p");n.className="hint";n.textContent=t("sampleNotSaved");$("headerResults").prepend(n);}}
+  if($("xmlResults").innerHTML&&$("xmlInput").value.trim()){
+    analyzeXML(lastXmlSample,true);
+    if(lastXmlSample){const n=document.createElement("p");n.className="hint";n.textContent=t("sampleNotSaved");$("xmlResults").prepend(n);}}
+}
+$("langBtn").addEventListener("click",()=>{lang=lang==="ar"?"en":"ar";try{localStorage.setItem("eag-lang",lang);}catch(e){}applyLang();});
+document.querySelectorAll("#tabs .tab").forEach(tab=>{
+  tab.addEventListener("click",()=>{
+    document.querySelectorAll("#tabs .tab").forEach(x=>{x.classList.toggle("active",x===tab);x.setAttribute("aria-selected",x===tab?"true":"false");});
+    document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab.dataset.tab));
+  });
+});
+$("scanBtn").addEventListener("click",scanDomain);
+$("domainInput").addEventListener("keydown",e=>{if(e.key==="Enter")scanDomain();});
+$("selectorInput").addEventListener("keydown",e=>{if(e.key==="Enter")scanDomain();});
+$("analyzeHdrBtn").addEventListener("click",()=>{lastHeaderSample=false;analyzeHeaders(false);});
+$("sampleHdrBtn").addEventListener("click",()=>{$("headerInput").value=SAMPLE_HEADERS;lastHeaderSample=true;analyzeHeaders(true);
+  const n=document.createElement("p");n.className="hint";n.textContent=t("sampleNotSaved");$("headerResults").prepend(n);});
+$("analyzeXmlBtn").addEventListener("click",()=>{lastXmlSample=false;analyzeXML(false);});
+$("sampleXmlBtn").addEventListener("click",()=>{$("xmlInput").value=SAMPLE_XML;lastXmlSample=true;analyzeXML(true);
+  const n=document.createElement("p");n.className="hint";n.textContent=t("sampleNotSaved");$("xmlResults").prepend(n);});
+$("xmlFile").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  const err=$("xmlErr");err.style.display="none";
+  if(f.size>5*1024*1024){err.textContent=t("fileTooBig");err.style.display="block";return;}
+  try{
+    let text;
+    if(/\.gz$/i.test(f.name)){
+      if(typeof DecompressionStream==="undefined")throw new Error("gz");
+      const stream=f.stream().pipeThrough(new DecompressionStream("gzip"));
+      text=await new Response(stream).text();
+    }else text=await f.text();
+    $("xmlInput").value=text;lastXmlSample=false;analyzeXML(false);
+  }catch(ex){
+    err.textContent=(ex&&ex.message==="gz")?t("gzFail"):t("fileBad");err.style.display="block";
+  }
+});
+$("xmlFileLbl").addEventListener("keydown",e=>{
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();$("xmlFile").click();}
+});
+["bDomain","bPolicy","bRua","bPct","spfExtra","spfAll"].forEach(id=>{
+  $(id).addEventListener("input",renderBuilder);$(id).addEventListener("change",renderBuilder);
+});
+document.querySelectorAll("#spfChecks input").forEach(c=>c.addEventListener("change",renderBuilder));
+$("copyDmarc").addEventListener("click",e=>copyText($("dmarcOut").textContent,e.currentTarget));
+$("copySpf").addEventListener("click",e=>copyText($("spfOut").textContent,e.currentTarget));
+$("exportBtn").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),by:"Programmer Mortada / المبرمج مرتضى",history:state.history,log:state.log},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="email-auth-guardian-report-"+new Date().toISOString().slice(0,10)+".json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);addLog(t("logExport"));
+});
+$("clearBtn").addEventListener("click",()=>{
+  if(!confirm(t("clearConfirm")))return;
+  state.history=[];state.log=[];lastScan=null;lastHeaderSample=false;lastXmlSample=false;
+  $("domainResults").innerHTML="";$("headerResults").innerHTML="";$("xmlResults").innerHTML="";
+  $("headerInput").value="";$("xmlInput").value="";$("domainInput").value="";$("selectorInput").value="";
+  sabHistory=[];sabGreeted=false;$("sabMsgs").innerHTML="";
+  save();renderDashboard();addLog(t("logCleared"));
+});
+
+/* ================= Sabouna AI assistant ================= */
+const SAB_ENDPOINT="https://sabouna-ai-production.up.railway.app/api/assistant/chat";
+let sabHistory=[],sabGreeted=false,sabBusy=false;
+function sabAdd(text,who){
+  const d=document.createElement("div");d.className="msg "+who;d.textContent=text;
+  $("sabMsgs").appendChild(d);$("sabMsgs").scrollTop=$("sabMsgs").scrollHeight;return d;
+}
+const CHIPS={
+ar:["ما هذا المشروع؟","كيف أفحص نطاقي؟","ما الفرق بين SPF وDKIM وDMARC؟","ما نتيجتي الحالية؟","كيف أكشف رسالة منتحلة؟"],
+en:["What is this project?","How do I check my domain?","SPF vs DKIM vs DMARC?","What is my current score?","How do I spot a spoofed email?"]};
+function renderChips(){
+  $("sabChips").innerHTML="";
+  CHIPS[lang].forEach(c=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=c;
+    b.addEventListener("click",()=>sabAsk(c));$("sabChips").appendChild(b);});
+}
+function sabLocal(q){
+  const s=q.toLowerCase();
+  const doms=state.history.filter(h=>h.type==="domain");
+  const last=doms[doms.length-1];
+  const ar=lang==="ar";
+  if(/نتيج|score|بيانات|data|فحصت|checked/.test(s)){
+    if(!last)return ar?"لم تفحص أي نطاق بعد. اذهب لتبويب «فحص نطاق حي»، أدخل نطاقك واضغط «افحص الآن»، وستظهر نتيجتك الحقيقية في لوحة التحكم أعلاه."
+      :"You have not checked any domain yet. Open the live-check tab, enter your domain and press Check now — your real score will appear in the dashboard above.";
+    const avg=Math.round(doms.reduce((a,d)=>a+d.score,0)/doms.length);
+    return ar?("آخر فحص: "+last.domain+" بنتيجة "+last.score+"/100. فحصت حتى الآن "+doms.length+" نطاقاً بمتوسط "+avg+"/100، ووجدت "+(last.fail||0)+" مشاكل خطيرة و"+(last.warn||0)+" تحذيرات في آخر فحص. التفاصيل كاملة في تبويب الفحص والسجل.")
+      :("Latest check: "+last.domain+" scored "+last.score+"/100. You have checked "+doms.length+" domain(s) averaging "+avg+"/100, with "+(last.fail||0)+" serious problems and "+(last.warn||0)+" warnings in the latest check. Full detail is in the check and history tabs.");
+  }
+  if(/spf/.test(s)&&/dkim|dmarc/.test(s)||/الفرق|difference|vs/.test(s))
+    return ar?"SPF يعلن أي الخوادم يحق لها الإرسال باسم نطاقك. DKIM توقيع تشفيري يثبت أن الرسالة لم تُعدَّل وأنها من النطاق فعلاً. DMARC يربطهما بنطاق From الظاهر ويخبر المستقبِل ماذا يفعل عند الفشل (مراقبة/عزل/رفض) ويرسل لك تقارير. الثلاثة معاً = حماية حقيقية من الانتحال."
+      :"SPF declares which servers may send for your domain. DKIM is a cryptographic signature proving the message is untampered and really from the domain. DMARC ties both to the visible From domain, tells receivers what to do on failure (monitor/quarantine/reject) and sends you reports. Together they give real anti-spoofing protection.";
+  if(/كيف أفحص|how.*check|افحص نطاق/.test(s))
+    return ar?"في تبويب «فحص نطاق حي»: اكتب النطاق (مثل example.com)، وأضف محدّد DKIM إن عرفته (google لـ Google Workspace، selector1 لـ Microsoft 365)، ثم «افحص الآن». سيستعلم المتصفح فعلياً من DNS الحقيقي ويعرض النتيجة والملاحظات."
+      :"In the live-check tab: type the domain (e.g. example.com), add the DKIM selector if you know it (google for Google Workspace, selector1 for Microsoft 365), then press Check now. Your browser queries real DNS and shows the score and findings.";
+  if(/منتحل|انتحال|spoof|تصيد|phish/.test(s))
+    return ar?"افتح الرسالة المشبوهة وانسخ ترويساتها الخام (Gmail: ⋮ ← إظهار الأصل) والصقها في تبويب «تحليل ترويسات رسالة». سأفحص نتائج SPF/DKIM/DMARC وتطابق From وReply-To وReturn-Path وسلسلة الخوادم، وأعطيك مؤشر خطر محسوباً من الترويسات نفسها — دون أن تغادر جهازك."
+      :"Open the suspicious message, copy its raw headers (Gmail: ⋮ → Show original) and paste them in the header-analysis tab. It checks SPF/DKIM/DMARC results, From/Reply-To/Return-Path alignment and the server chain, and gives a risk indicator computed from the headers themselves — without them leaving your device.";
+  if(/dmarc|تقرير|report|xml/.test(s))
+    return ar?"تقارير DMARC التجميعية تصلك على بريد rua بصيغة XML. الصقها أو ارفعها في تبويب «تقرير DMARC XML» وستحسب نسب نجاح SPF وDKIM والمحاذاة، وعدد الرسائل المرفوضة والمعزولة، وأهم عناوين IP المرسلة — مفيدة لاكتشاف من ينتحل نطاقك."
+      :"DMARC aggregate reports arrive at your rua mailbox as XML. Paste or upload one in the DMARC XML tab to compute SPF/DKIM/alignment pass rates, rejected and quarantined counts, and top sending IPs — useful for spotting who spoofs your domain.";
+  if(/منشئ|builder|أنشئ|create.*record|سجل/.test(s))
+    return ar?"تبويب «منشئ السجلات» يولّد لك سجل DMARC وسجل SPF جاهزين للنسخ إلى DNS نطاقك حسب اختياراتك (السياسة، بريد التقارير، مزوّدو الإرسال). بعد النشر انتظر انتشار DNS ثم تحقق بالفحص الحي."
+      :"The record-builder tab generates ready-to-paste DMARC and SPF records for your DNS based on your choices (policy, report email, sending providers). After publishing, wait for DNS propagation then verify with the live check.";
+  if(/ما هذا|what is|مشروع|project|لوحة|dashboard/.test(s))
+    return ar?"أنا صابونة AI، وهذا «حارس مصادقة البريد الإلكتروني» من المبرمج مرتضى: فحص حي حقيقي لسجلات SPF وDKIM وDMARC وMX وMTA-STS وBIMI وCAA من DNS مباشرة، تحليل ترويسات لكشف الانتحال، تحليل تقارير DMARC XML، ومنشئ سجلات. لوحة التحكم في الأعلى تعرض مؤشرات محسوبة من فحوصاتك الفعلية المحفوظة في متصفحك."
+      :"I am Sabouna AI, and this is Email Auth Guardian by Programmer Mortada: real live SPF/DKIM/DMARC/MX/MTA-STS/BIMI/CAA checks straight from DNS, header analysis for spoofing, DMARC XML report parsing, and a record builder. The dashboard on top shows indicators computed from your actual checks stored in your browser.";
+  if(/من (صنع|طور|عمل)|who (made|built|developed)|مرتضى|mortada/.test(s))
+    return ar?"صنعني وطوّر هذا المشروع المبرمج مرتضى (Programmer Mortada).":"I and this project were made by Programmer Mortada (المبرمج مرتضى).";
+  if(/^(مرحب|سلام|هلا|hi|hello|hey)/.test(s.trim()))
+    return ar?"أهلاً بك! اسألني عن المشروع أو بياناتك، أو جرّب الأسئلة السريعة بالأسفل.":"Hello! Ask me about the project or your data, or try the quick questions below.";
+  return null;
+}
+async function sabAsk(q){
+  q=(q||"").trim();if(!q||sabBusy)return;
+  sabAdd(q,"me");$("sabInput").value="";
+  const local=sabLocal(q);
+  if(local){sabAdd(local,"bot");return;} /* local answers (may contain user data) never leave the device */
+  sabBusy=true;
+  const thinking=sabAdd("","bot thinking");thinking.innerHTML="<i></i><i></i><i></i>";
+  try{
+    const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),15000);
+    let res;
+    try{res=await fetch(SAB_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,
+      body:JSON.stringify({message:q,project:"email-auth-guardian",lang,history:sabHistory.slice(-10)})});}
+    finally{clearTimeout(timer);}
+    const data=await res.json().catch(()=>({}));
+    if(res.ok&&data.reply){thinking.className="msg bot";thinking.textContent=data.reply;
+      sabHistory.push({role:"user",content:q},{role:"assistant",content:data.reply});}
+    else{thinking.className="msg bot";
+      thinking.textContent=lang==="ar"?"خدمة صابونة العامة غير متاحة حالياً. أسئلة المشروع وبياناتك أجيب عنها محلياً فوراً — جرّب الأسئلة السريعة.":"The general Sabouna service is currently unavailable. Project and data questions I answer locally right away — try the quick questions.";}
+  }catch(e){
+    thinking.className="msg bot";
+    thinking.textContent=lang==="ar"?"تعذّر الاتصال بخدمة صابونة العامة الآن. أسئلة المشروع وبياناتك أجيب عنها محلياً فوراً — جرّب الأسئلة السريعة.":"Could not reach the general Sabouna service right now. Project and data questions I answer locally right away — try the quick questions.";
+  }
+  sabBusy=false;
+  $("sabMsgs").scrollTop=$("sabMsgs").scrollHeight;
+}
+$("sabounaBall").addEventListener("click",()=>{
+  const p=$("sabounaPanel");p.classList.toggle("open");
+  const open=p.classList.contains("open");
+  p.setAttribute("aria-hidden",open?"false":"true");
+  $("sabounaBall").setAttribute("aria-expanded",open?"true":"false");
+  if(p.classList.contains("open")&&!sabGreeted){sabGreeted=true;
+    sabAdd(lang==="ar"?"أهلاً! أنا صابونة AI. اسألني عن هذا المشروع، أو عن نتيجتك الحالية، أو أي سؤال عام.":"Hi! I am Sabouna AI. Ask me about this project, your current score, or any general question.","bot");}
+  if(p.classList.contains("open"))$("sabInput").focus();
+});
+function sabClosePanel(){$("sabounaPanel").classList.remove("open");
+  $("sabounaPanel").setAttribute("aria-hidden","true");
+  $("sabounaBall").setAttribute("aria-expanded","false");$("sabounaBall").focus();}
+$("sabClose").addEventListener("click",sabClosePanel);
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&$("sabounaPanel").classList.contains("open"))sabClosePanel();});
+$("sabSend").addEventListener("click",()=>sabAsk($("sabInput").value));
+$("sabInput").addEventListener("keydown",e=>{if(e.key==="Enter")sabAsk($("sabInput").value);});
+/* Eyes follow pointer/touch */
+function moveEyes(x,y){
+  document.querySelectorAll(".pupil").forEach(p=>{
+    const r=p.parentElement.getBoundingClientRect();
+    const cx=r.left+r.width/2,cy=r.top+r.height/2;
+    const ang=Math.atan2(y-cy,x-cx),dist=Math.min(3.2,Math.hypot(x-cx,y-cy)/60);
+    p.style.transform="translate("+(Math.cos(ang)*dist)+"px,"+(Math.sin(ang)*dist)+"px)";
+  });
+}
+document.addEventListener("pointermove",e=>moveEyes(e.clientX,e.clientY),{passive:true});
+document.addEventListener("touchmove",e=>{if(e.touches[0])moveEyes(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+applyLang();
+</script>
+</body>
+</html>
