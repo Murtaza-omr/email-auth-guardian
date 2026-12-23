@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>حارس مصادقة البريد الإلكتروني | Email Auth Guardian — المبرمج مرتضى</title>
-<meta name="description" content="فحص حي حقيقي لسجلات SPF وDKIM وDMARC عبر DNS، تحليل ترويسات الرسائل وكشف الانتحال، وتحليل تقارير DMARC. Live SPF/DKIM/DMARC checks, email header spoof analysis and DMARC report parsing. By Programmer Mortada.">
+<title>حارس مصادقة البريد الإلكتروني | Email Auth Guardian — المطور مرتضى</title>
+<meta name="description" content="فحص حي حقيقي لسجلات SPF وDKIM وDMARC عبر DNS، تحليل ترويسات الرسائل وكشف الانتحال، وتحليل تقارير DMARC. Live SPF/DKIM/DMARC checks, email header spoof analysis and DMARC report parsing. By Developer Mortada.">
 <style>
 :root{
   --bg:#070b16;--bg2:#0b1224;--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.09);
@@ -194,7 +194,7 @@ button:focus-visible,.tab:focus-visible,.chip:focus-visible,label.btn:focus-visi
     <p class="sub" data-i18n="subtitle">فحص حي حقيقي لسجلات SPF وDKIM وDMARC من DNS مباشرة، تحليل ترويسات الرسائل لكشف الانتحال، وتحليل تقارير DMARC — كل الحسابات تتم فعلياً على بيانات حقيقية داخل متصفحك.</p>
   </div>
   <div class="spacer"></div>
-  <span class="credit"><span data-i18n="by">بقلم</span> <b data-i18n="author">المبرمج مرتضى</b></span>
+  <span class="credit"><span data-i18n="by">بقلم</span> <b data-i18n="author">المطور مرتضى</b></span>
   <button class="btn" id="langBtn" type="button">English</button>
 </header>
 
@@ -322,7 +322,7 @@ button:focus-visible,.tab:focus-visible,.chip:focus-visible,label.btn:focus-visi
 </section>
 
 <footer>
-  <div><b>المبرمج مرتضى</b> · Programmer Mortada</div>
+  <div><b>المطور مرتضى</b> · Developer Mortada</div>
   <div data-i18n="footNote">أداة دفاعية: تفحص السجلات العامة فقط ولا تطلب كلمات مرور ولا ترسل بريداً. الفحص الحي يعتمد على DNS-over-HTTPS من Cloudflare.</div>
 </footer>
 </div>
@@ -694,7 +694,7 @@ if(typeof module!=="undefined"&&module.exports){module.exports={cleanDomain,isVa
 /* ================= i18n ================= */
 const I18N={
 ar:{title:"حارس مصادقة البريد الإلكتروني",subtitle:"فحص حي حقيقي لسجلات SPF وDKIM وDMARC من DNS مباشرة، تحليل ترويسات الرسائل لكشف الانتحال، وتحليل تقارير DMARC — كل الحسابات تتم فعلياً على بيانات حقيقية داخل متصفحك.",
-by:"بقلم",author:"المبرمج مرتضى",dashTitle:"لوحة التحكم — مؤشرات حقيقية",export:"تصدير التقرير JSON",clear:"مسح السجل",
+by:"بقلم",author:"المطور مرتضى",dashTitle:"لوحة التحكم — مؤشرات حقيقية",export:"تصدير التقرير JSON",clear:"مسح السجل",
 gaugeLbl:"نتيجة آخر فحص نطاق /100",chartTitle:"نتائج فحوصات النطاقات المحفوظة (من بياناتك الفعلية)",
 tabDomain:"فحص نطاق حي (DNS)",tabHeaders:"تحليل ترويسات رسالة",tabReport:"تقرير DMARC XML",tabBuilder:"منشئ السجلات",tabHistory:"السجل",
 domTitle:"فحص مصادقة نطاق — مباشرة من DNS الحقيقي",domDesc:"أدخل أي نطاق وسيستعلم المتصفح فعلياً عن سجلاته العامة عبر DNS-over-HTTPS (Cloudflare): SPF وDMARC وDKIM (بالمحدّد الذي تدخله) وMX وMTA-STS وBIMI وCAA، ثم يحسب نتيجة حقيقية ويفسّر كل ملاحظة. لا تُرسل بياناتك لأي خادم آخر.",
@@ -737,7 +737,7 @@ logScan:"فُحص النطاق",logHeaders:"حُلّلت ترويسات",logRepo
 sampleNote:"مثال تدريبي مُصنّع للتجربة فقط — ليست رسالة حقيقية.",
 verdictStrong:"حماية قوية",verdictMid:"حماية متوسطة — أكمل النواقص",verdictWeak:"حماية ضعيفة — النطاق قابل للانتحال بسهولة"},
 en:{title:"Email Auth Guardian",subtitle:"Real live SPF, DKIM and DMARC checks straight from DNS, email-header spoof analysis, and DMARC report parsing — every number is computed from real data in your browser.",
-by:"By",author:"Programmer Mortada",dashTitle:"Dashboard — real indicators",export:"Export report JSON",clear:"Clear history",
+by:"By",author:"Developer Mortada",dashTitle:"Dashboard — real indicators",export:"Export report JSON",clear:"Clear history",
 gaugeLbl:"Latest domain score /100",chartTitle:"Saved domain-check scores (from your actual data)",
 tabDomain:"Live domain check (DNS)",tabHeaders:"Email header analysis",tabReport:"DMARC XML report",tabBuilder:"Record builder",tabHistory:"History",
 domTitle:"Domain authentication check — live from real DNS",domDesc:"Enter any domain and your browser queries its public records over DNS-over-HTTPS (Cloudflare): SPF, DMARC, DKIM (with your selector), MX, MTA-STS, BIMI and CAA, then computes a real score and explains every finding. Your data goes nowhere else.",
@@ -1130,7 +1130,7 @@ function applyLang(){
   document.querySelectorAll("[data-i18n]").forEach(el=>{const v=t(el.dataset.i18n);if(typeof v==="string")el.textContent=v;});
   $("langBtn").textContent=lang==="ar"?"English":"العربية";
   $("sabInput").placeholder=t("sabPlaceholder");
-  document.title=lang==="ar"?"حارس مصادقة البريد الإلكتروني | Email Auth Guardian — المبرمج مرتضى":"Email Auth Guardian | حارس مصادقة البريد — Programmer Mortada";
+  document.title=lang==="ar"?"حارس مصادقة البريد الإلكتروني | Email Auth Guardian — المطور مرتضى":"Email Auth Guardian | حارس مصادقة البريد — Developer Mortada";
   renderDashboard();renderBuilder();renderChips();
   if(lastScan)renderDomainResult(lastScan,lastScan.spfCount||1);
   if($("headerResults").innerHTML&&$("headerInput").value.trim()){
@@ -1182,7 +1182,7 @@ document.querySelectorAll("#spfChecks input").forEach(c=>c.addEventListener("cha
 $("copyDmarc").addEventListener("click",e=>copyText($("dmarcOut").textContent,e.currentTarget));
 $("copySpf").addEventListener("click",e=>copyText($("spfOut").textContent,e.currentTarget));
 $("exportBtn").addEventListener("click",()=>{
-  const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),by:"Programmer Mortada / المبرمج مرتضى",history:state.history,log:state.log},null,2)],{type:"application/json"});
+  const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),by:"Developer Mortada / المطور مرتضى",history:state.history,log:state.log},null,2)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="email-auth-guardian-report-"+new Date().toISOString().slice(0,10)+".json";a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);addLog(t("logExport"));
 });
@@ -1238,10 +1238,10 @@ function sabLocal(q){
     return ar?"تبويب «منشئ السجلات» يولّد لك سجل DMARC وسجل SPF جاهزين للنسخ إلى DNS نطاقك حسب اختياراتك (السياسة، بريد التقارير، مزوّدو الإرسال). بعد النشر انتظر انتشار DNS ثم تحقق بالفحص الحي."
       :"The record-builder tab generates ready-to-paste DMARC and SPF records for your DNS based on your choices (policy, report email, sending providers). After publishing, wait for DNS propagation then verify with the live check.";
   if(/ما هذا|what is|مشروع|project|لوحة|dashboard/.test(s))
-    return ar?"أنا صابونة AI، وهذا «حارس مصادقة البريد الإلكتروني» من المبرمج مرتضى: فحص حي حقيقي لسجلات SPF وDKIM وDMARC وMX وMTA-STS وBIMI وCAA من DNS مباشرة، تحليل ترويسات لكشف الانتحال، تحليل تقارير DMARC XML، ومنشئ سجلات. لوحة التحكم في الأعلى تعرض مؤشرات محسوبة من فحوصاتك الفعلية المحفوظة في متصفحك."
-      :"I am Sabouna AI, and this is Email Auth Guardian by Programmer Mortada: real live SPF/DKIM/DMARC/MX/MTA-STS/BIMI/CAA checks straight from DNS, header analysis for spoofing, DMARC XML report parsing, and a record builder. The dashboard on top shows indicators computed from your actual checks stored in your browser.";
+    return ar?"أنا صابونة AI، وهذا «حارس مصادقة البريد الإلكتروني» من المطور مرتضى: فحص حي حقيقي لسجلات SPF وDKIM وDMARC وMX وMTA-STS وBIMI وCAA من DNS مباشرة، تحليل ترويسات لكشف الانتحال، تحليل تقارير DMARC XML، ومنشئ سجلات. لوحة التحكم في الأعلى تعرض مؤشرات محسوبة من فحوصاتك الفعلية المحفوظة في متصفحك."
+      :"I am Sabouna AI, and this is Email Auth Guardian by Developer Mortada: real live SPF/DKIM/DMARC/MX/MTA-STS/BIMI/CAA checks straight from DNS, header analysis for spoofing, DMARC XML report parsing, and a record builder. The dashboard on top shows indicators computed from your actual checks stored in your browser.";
   if(/من (صنع|طور|عمل)|who (made|built|developed)|مرتضى|mortada/.test(s))
-    return ar?"صنعني وطوّر هذا المشروع المبرمج مرتضى (Programmer Mortada).":"I and this project were made by Programmer Mortada (المبرمج مرتضى).";
+    return ar?"صنعني وطوّر هذا المشروع المطور مرتضى (Developer Mortada).":"I and this project were made by Developer Mortada (المطور مرتضى).";
   if(/^(مرحب|سلام|هلا|hi|hello|hey)/.test(s.trim()))
     return ar?"أهلاً بك! اسألني عن المشروع أو بياناتك، أو جرّب الأسئلة السريعة بالأسفل.":"Hello! Ask me about the project or your data, or try the quick questions below.";
   return null;

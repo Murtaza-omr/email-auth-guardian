@@ -14,7 +14,7 @@
 
 # حارس مصادقة البريد الإلكتروني | Email Auth Guardian
 
-**المبرمج مرتضى · Programmer Mortada**
+**المطور مرتضى · Developer Mortada**
 
 🔗 المعاينة الحية | Live preview: https://murtaza-omr.github.io/email-auth-guardian/ · المستودع | Repository: https://github.com/Murtaza-omr/email-auth-guardian
 
@@ -74,15 +74,15 @@ A bilingual (Arabic RTL / English LTR) defensive cybersecurity tool in the style
 
 ## الاعتماد | Credit
 
-المبرمج مرتضى · Programmer Mortada
+المطور مرتضى · Developer Mortada
 
 ---
 
 ## 🔎 كلمات بحث | Keywords
 
-**English:** SPF DKIM DMARC checker, email authentication, email spoofing detection, DMARC report analyzer, DNS security, Arabic RTL, bilingual web app, real dashboard, Sabouna AI assistant, Programmer Mortada.
+**English:** SPF DKIM DMARC checker, email authentication, email spoofing detection, DMARC report analyzer, DNS security, Arabic RTL, bilingual web app, real dashboard, Sabouna AI assistant, Developer Mortada.
 
-**بالعربي:** فحص SPF DKIM DMARC، مصادقة البريد، كشف انتحال البريد، تحليل تقارير DMARC، تطبيق ويب عربي إنجليزي، لوحة تحكم حقيقية، مساعد صابونة AI، المبرمج مرتضى.
+**بالعربي:** فحص SPF DKIM DMARC، مصادقة البريد، كشف انتحال البريد، تحليل تقارير DMARC، تطبيق ويب عربي إنجليزي، لوحة تحكم حقيقية، مساعد صابونة AI، المطور مرتضى.
 
 **Topics:** `spf · dkim · dmarc · email-security · dns · cybersecurity · anti-spoofing · arabic`
 
